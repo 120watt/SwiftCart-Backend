@@ -17,6 +17,7 @@ if (
     "flash",
     "normal",
     "verify",
+    "tune",
   ].includes(suite)
 )
   throw new Error("Unknown suite");
@@ -127,6 +128,17 @@ const cases = [
   ["flash-pg", "flash", { ADMISSION: "postgres" }],
 ];
 function runs() {
+  if (suite === "tune") {
+    return [1, 2, 3].flatMap((n) =>
+      (n % 2 ? [8, 16] : [16, 8]).map((limit) => [
+        "prefetch" + limit + "-" + n,
+        "checkout",
+        { PREFETCH: String(limit) },
+        10,
+        "5s",
+      ]),
+    );
+  }
   if (suite === "verify") {
     const checks = [
       ["async", "checkout", {}, 10, "5s"],
