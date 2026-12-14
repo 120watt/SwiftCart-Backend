@@ -39,7 +39,15 @@ export function replay(
 
 // Coalesce overlapping retries in this API process, even on the very last unit.
 // Database uniqueness remains the authority across restarts and replicas.
-const pending = new Map<string, Promise<Result>>();
+const pending = new Map<
+  string,
+  {
+    result: Promise<Result>;
+    product: number;
+    qty: number;
+    price: number;
+  }
+>();
 export async function checkout(
   user: number,
   product: number,
@@ -51,11 +59,21 @@ export async function checkout(
   const scope = user + ":" + key;
   const running = pending.get(scope);
   if (running) {
-    await running.catch(() => undefined);
-    return checkout(user, product, qty, price, key, requestId);
+    const order = await running.result;
+    return replay(
+      {
+        ...order,
+        product_id: running.product,
+        quantity: running.qty,
+        unit_price: running.price,
+      },
+      product,
+      qty,
+      price,
+    );
   }
   const task = accept(user, product, qty, price, key, requestId);
-  pending.set(scope, task);
+  pending.set(scope, { result: task, product, qty, price });
   try {
     return await task;
   } finally {
@@ -86,13 +104,39 @@ async function accept(
   let result: Result;
   try {
     result = await transaction(async (c) => {
-      // The unique index serializes races on a key even across multiple API processes.
+      // Pass each write's RETURNING rows to the next. A conflict produces no
+      // candidate, and a failed debit produces no reservation or outbox event.
       const order = (
         await c.query(
-          `INSERT INTO orders (user_id,product_id,quantity,unit_price,idempotency_key,request_id)
- SELECT $1,id,$3,price,$5,$6 FROM products WHERE id=$2 AND price=$4
- ON CONFLICT (user_id,idempotency_key) DO NOTHING RETURNING id,status`,
-          [user, product, qty, price, key, requestId],
+          `WITH candidate AS (
+             INSERT INTO orders (user_id,product_id,quantity,unit_price,idempotency_key,request_id)
+             SELECT $1,id,$3,price,$5,$6 FROM products WHERE id=$2 AND price=$4
+             ON CONFLICT (user_id,idempotency_key) DO NOTHING
+             RETURNING id, status, product_id, quantity
+           ), debit AS (
+             UPDATE inventory i SET available=i.available-c.quantity, revision=i.revision+1
+             FROM candidate c
+             WHERE i.product_id=c.product_id AND i.available>=c.quantity
+             RETURNING c.id AS order_id, i.available, i.revision
+           ), reserved AS (
+             INSERT INTO inventory_reservations(id,order_id)
+             SELECT $7,order_id FROM debit
+           ), event AS (
+             INSERT INTO outbox_events(order_id)
+             SELECT order_id FROM debit WHERE $8::boolean
+           )
+           SELECT c.id,c.status,d.available,d.revision
+           FROM candidate c LEFT JOIN debit d ON c.id=d.order_id`,
+          [
+            user,
+            product,
+            qty,
+            price,
+            key,
+            requestId,
+            id,
+            config.processing === "async",
+          ],
         )
       ).rows[0];
       if (!order) {
@@ -105,26 +149,11 @@ async function accept(
           throw new HttpError(404, "PRODUCT_NOT_FOUND");
         throw new HttpError(409, "PRICE_CHANGED");
       }
-      // UPDATE takes a row lock and rechecks the predicate after a conflicting commit.
-      snapshot = (
-        await c.query(
-          `UPDATE inventory SET available=available-$2,revision=revision+1
- WHERE product_id=$1 AND available>=$2 RETURNING available,revision`,
-          [product, qty],
-        )
-      ).rows[0];
-      if (!snapshot) {
+      if (order.available === null) {
         checkouts.inc({ result: "stock_rejected" });
         throw new HttpError(409, "OUT_OF_STOCK");
       }
-      await c.query(
-        "INSERT INTO inventory_reservations(id,order_id) VALUES($1,$2)",
-        [id, order.id],
-      );
-      if (config.processing === "async")
-        await c.query("INSERT INTO outbox_events(order_id) VALUES($1)", [
-          order.id,
-        ]);
+      snapshot = { available: order.available, revision: order.revision };
       return { id: order.id, status: order.status, replayed: false };
     });
   } catch (error) {

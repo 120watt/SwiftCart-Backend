@@ -9,7 +9,15 @@ import { localStack, execute } from "./stack.mjs";
 
 const suite = process.argv[2] ?? "smoke";
 if (
-  !["smoke", "compare", "capacity", "soak", "flash", "normal"].includes(suite)
+  ![
+    "smoke",
+    "compare",
+    "capacity",
+    "soak",
+    "flash",
+    "normal",
+    "verify",
+  ].includes(suite)
 )
   throw new Error("Unknown suite");
 if (process.env.DB_HOST || process.env.MQ_HOST || process.env.REDIS_HOST)
@@ -119,6 +127,21 @@ const cases = [
   ["flash-pg", "flash", { ADMISSION: "postgres" }],
 ];
 function runs() {
+  if (suite === "verify") {
+    const checks = [
+      ["async", "checkout", {}, 10, "5s"],
+      ["sync", "checkout", { PROCESSING: "sync" }, 10, "5s"],
+      ["client-async", "checkout", {}, 5, "4s"],
+      ["client-sync", "checkout", { PROCESSING: "sync" }, 5, "4s"],
+      ["flash", "flash", {}, 50, "60s"],
+    ];
+    return [1, 2, 3].flatMap((n) =>
+      (n % 2 ? checks : [...checks].reverse()).map(([name, ...args]) => [
+        name + "-" + n,
+        ...args,
+      ]),
+    );
+  }
   if (suite === "compare")
     return [1, 2, 3].flatMap((n) =>
       (n % 2 ? cases : [...cases].reverse()).map(
@@ -178,6 +201,7 @@ async function run([label, scenario, overrides, vus, duration], environment) {
     PRICE: "10000",
     PRODUCT_ID: String(id),
     FLASH_STOCK: "100",
+    POLL: String(label.startsWith("client-")),
   };
   const k6 = (vars, dest) =>
     execute(
@@ -205,6 +229,7 @@ async function run([label, scenario, overrides, vus, duration], environment) {
           VUS: "3",
           DURATION: "1s",
           PRODUCT_ID: "2",
+          POLL: "false",
         },
         logs + "-warm",
       );
@@ -235,6 +260,7 @@ async function run([label, scenario, overrides, vus, duration], environment) {
     const count = m.accepted?.count ?? 0;
     const ok =
       exit === 0 &&
+      (env.POLL !== "true" || m.client_confirmed?.count === count) &&
       db.recorded === count &&
       db.keys === count &&
       db.confirmed === count &&

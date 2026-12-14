@@ -17,6 +17,16 @@ const { CUSTOMERS, PRODUCTS, HISTORY, STOCK, SEED, SEED_PASSWORD } = z
 try {
   const hash = await bcrypt.hash(SEED_PASSWORD, 12);
   await transaction(async (c) => {
+    await c.query("SELECT pg_advisory_xact_lock(4102027)");
+    const existing = await c.query(
+      "SELECT 1 FROM users UNION ALL SELECT 1 FROM products LIMIT 1",
+    );
+    if (existing.rowCount) {
+      console.log(
+        "Skipping seed on a populated database. Use a fresh database to change dataset size.",
+      );
+      return;
+    }
     // Reserve the same customer and product IDs across fresh installations. Never reset live stock.
     await c.query(
       `INSERT INTO users(id,email,password_hash,role)

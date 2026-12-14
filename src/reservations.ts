@@ -7,6 +7,11 @@ local state, deadlines = KEYS[1], KEYS[2]
 local op, id, qty, ttl = ARGV[1], ARGV[2], tonumber(ARGV[3]), tonumber(ARGV[4])
 local t = redis.call('TIME')
 local now = t[1]*1000 + math.floor(t[2]/1000)
+-- If only the deadline index was evicted, do not strand holds forever.
+-- Invalidate the damaged projection. SQL still arbitrates any live attempts.
+if redis.call('EXISTS',deadlines)==0 and tonumber(redis.call('HGET',state,'held') or '0')>0 then
+ redis.call('DEL',state)
+end
 local function remove(key)
  local units=redis.call('HGET',state,key)
  if units then

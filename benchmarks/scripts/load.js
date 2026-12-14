@@ -49,10 +49,15 @@ const errorRate = new Rate('unexpected_rate');
 const requests = new Counter('workload_requests');
 const requestMs = new Trend('workload_ms', true);
 const productMs = new Trend('product_ms', true);
+const completionMs = new Trend('client_completion_ms', true);
+const completed = new Counter('client_confirmed');
+const poll = __ENV.POLL === 'true';
+if (poll && name !== 'checkout') throw new Error('Polling requires the checkout profile');
 
 const thresholds = { unexpected_rate: ['rate<0.01'], workload_requests: ['count>0'] };
 if (name !== 'read') thresholds.accepted = ['count>0'];
 if (name === 'smoke') thresholds.unexpected = ['count==0'];
+if (poll) thresholds.client_confirmed = ['count>0'];
 if (flash) {
   const stock = positive('FLASH_STOCK', profile.stock);
   if (scenario.iterations < stock) throw new Error('Supply at least as many attempts as units');
@@ -139,7 +144,27 @@ export default function (data) {
   const token = tokens.length ? tokens[(exec.vu.idInTest - 1) % tokens.length] : data.token;
   const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
   if (!mixed) {
-    buy(headers, data.run);
+    const start = Date.now();
+    const id = buy(headers, data.run);
+    if (poll && id) {
+      // An explicit client-observed measurement includes HTTP, any time waiting
+      // for a pool connection, and the final status read. Separate from throughput.
+      while (Date.now() - start < 15000) {
+        const status = http.get(api + '/orders/' + id, { headers, tags: { name: 'poll' } });
+        const result = parse(status);
+        const ok = status.status === 200 && result?.id === id;
+        record(status, ok);
+        if (!ok) break;
+        if (result.status === 'CONFIRMED') {
+          completed.add(1);
+          completionMs.add(Date.now() - start);
+          return;
+        }
+        if (!['PROCESSING', 'PENDING'].includes(result.status)) break;
+        sleep(0.02);
+      }
+      completed.add(0);
+    }
     return;
   }
   if (readProduct()) {

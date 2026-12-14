@@ -46,6 +46,10 @@ test("Lua rejects invalid units, recovers abandoned holds, rebuilds after key lo
     expect(await redis.hget("stock:2", "held")).toBe("0");
     await redis.del("stock:2");
     expect(await reserve(2, id, 1)).toBe(true);
+    await redis.del("expires:2");
+    await syncStock(2);
+    expect(await redis.hexists("stock:2", id)).toBe(0);
+    expect(await reserve(2, id, 1)).toBe(true);
     await release(2, id);
     expect(await redis.hget("stock:2", "held")).toBe("0");
   } finally {
