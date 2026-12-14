@@ -1,21 +1,27 @@
-# Swift Cart checkpoint
+# Swift Cart progress checkpoint
 
-Saved 15 December 2026 around 00:22 IST in C:\Users\ASUS\Projects\SwiftCart. Work is on `engineering/swiftcart-benchmark-v2`. GitHub main contains only the approved audit commit `ddb43ca`. There is no permission to merge. Local commits through `b60c4a5` cover the API, inventory, SQL, services, tests, Postman, k6 runner, CI and monitoring. Additional docs, measurements and the chart are present in the workspace. Keep all tracked and untracked work, especially benchmarks/results. Preserve .env and .local privately. Never publish those directories or credentials.
+Updated 15 December 2026, India time. The project started from an [empty repository](docs/initial-audit.md). The owner authorized the audit alone on main. All implementation work belongs to `engineering/swiftcart-benchmark-v2` pending review. No merge is authorized. The earlier interruption checkpoint is preserved in commit `680cd51`.
 
-## Completed
+## Completed and verified
 
-- Audited an empty repository, cloned it, implemented the system and started this project's Docker services. Migrated PostgreSQL and seeded 10,000 accounts, 1,000 products and 20,000 historical orders.
-- TypeScript, lint, build, dependency audit and 23 automated tests passed. Each of three service contention trials confirmed exactly 100 distinct orders out of 1,000 attempts with 100 units. Newman passed 18 requests and 24 assertions. Worker kill and redelivery, broker retry, rejection, rollback, expiration and the first real Redis and PostgreSQL interruptions passed.
-- 61 local k6 trials passed their configured HTTP and SQL checks. See [raw trial index](benchmarks/results/summary.md) and [report](docs/performance-report.md). Original versus revised median 10-VU accepted p95 was 257.14 versus 171.09 ms and accepted throughput was 103.24 versus 144.93/s. The worker backlog rose. Tuning prefetch from 8 to 16 reduced median creation-to-terminal p95 from 750.35 to 225.84 ms across three five-second trials each. The revised 250-VU test confirmed 1,381 orders with 1,978 ms accepted p95. Initial and revised arrival trials dropped 824 and 209 iterations. The two-minute mixed run confirmed 4,092 orders. No 10,000-VU or 60% blocking claim is supported.
+- [Execution record](docs/progress.md) covers the local environment, migrations, data generation, API, stock reservation, durable outbox, workers, reconciliation, Docker, GitHub Actions, monitoring and API demo.
+- [25 tests passed in isolation](benchmarks/results/final-tests.txt). PostgreSQL order 66781 was [recovered with one payment](benchmarks/results/recovered-order.json) and verified again after Docker restarted. The connection error and conflicting-retry fixes passed regression tests. The [post-fix outage check](benchmarks/results/outages-revised.jsonl) passed.
+- [61 preserved k6 trials](benchmarks/results/summary.md) passed their configured checks. Across three 10-VU trials per build, median accepted p95 moved from 257.14 to 171.09 ms. Median accepted throughput moved from 103.24 to 144.93/s. Raising worker prefetch from 8 to 16 in separate trials reduced median creation-to-terminal p95 from 750.35 to 225.84 ms.
+- The revised 250-VU stage confirmed 1,381 purchases at 1,978 ms accepted p95. Two arrival trials dropped 824 and 209 iterations. The two-minute mixed run confirmed 4,092 orders. Neither 10,000 simultaneous requests nor a 60% reduction in main-thread blocking was established. See [methods, failures and limitations](docs/performance-report.md).
+- [Newman with the worker running](benchmarks/results/postman-compose.json) and the [monitoring checks](benchmarks/results/monitoring.json) passed. [Final reconciliation](benchmarks/results/final-reconciliation.json) found no unresolved orders or stock, reservation or payment mismatches.
 
-## Pending at this checkpoint
+## Resume locally
 
-A second post-optimization outage run hit an unhandled pg Client error while PostgreSQL was stopping. After restart order 66781 was PENDING with an unpublished outbox row and zero attempts. Do not reset inventory or delete data. The monitoring profile was downloading images. Verify current state before resuming.
+The Docker services were stopped after verification. Keep the existing private `.env` and volumes. From this workspace, start everything with the following commands.
 
-## Exact next steps if interrupted
+```sh
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile app up -d --build --wait
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile app ps
+curl http://127.0.0.1:3100/ready
+```
 
-1. From this directory in PowerShell set `$env:Path='C:\Program Files\GitHub CLI;C:\Program Files\nodejs;C:\Program Files\Docker\Docker\resources\bin;C:\Program Files\k6;'+$env:Path`. Run `git status -sb`, `git log -6 --oneline`, `docker compose --profile app ps` and check `.local/docker-start.log`, `.local/outages.log` and `.local/outage-stack.log`. Retain the failure evidence. Run `docker compose up -d --wait db redis rabbit` if needed.
-2. In src/infra.ts handle pg client connection errors while a transaction owns a connection. Add a regression test. Run `npm.cmd run build`. Allow the publisher and worker to drain. With no standalone processes use `npm.cmd run publisher` and `npm.cmd run worker` in separate terminals. Verify `docker compose exec -T db psql -U swiftcart -c "SELECT o.id,o.status,e.published_at,p.outcome FROM orders o JOIN outbox_events e ON o.id=e.order_id LEFT JOIN payment_attempts p ON p.order_id=o.id WHERE o.id=66781"`.
-3. Stop only Swift Cart application processes, leaving infrastructure up. Run `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test -- --coverage`, `node scripts/check-outages.mjs`, `npm.cmd run reconcile` and `npm.cmd run report`. Record the failure and recheck in the report.
-4. Verify `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile app up -d --build --wait`, API health on port 3100, Prometheus targets on 59090, Grafana on 53000 and the Postman demonstration. Review docs and links.
-5. Review and commit remaining files on the feature branch. Run `git diff --check origin/main`, `node scripts/check-publish.mjs`, `git status -sb`. Push with `git push -u origin engineering/swiftcart-benchmark-v2`, create a review PR targeting main, inspect CI and leave it unmerged. Update this checkpoint and report actual outcomes. No paid services or remote load tests.
+For a fresh checkout use the [README](README.md#run-locally) first. To repeat tests, stop the demo services as described in [recovery](docs/failure-recovery.md), leave only the three data services running and run `npm test -- --coverage`. Recreate reports from the saved exports with `npm run report`. Repeating load tests is optional.
+
+## Delivery and remaining work
+
+Review the [feature branch](https://github.com/120watt/SwiftCart-Backend/tree/engineering/swiftcart-benchmark-v2) and [pull requests](https://github.com/120watt/SwiftCart-Backend/pulls). Check the current head with `git status -sb` and `gh pr status`. If publication was interrupted, run `git diff --check origin/main` and `node scripts/check-publish.mjs`, then push the feature branch and open a PR against main only if one does not exist. Inspect CI with `gh pr checks`. Owner approval is required before merging. Longer soak tests and larger isolated load stages remain future work.

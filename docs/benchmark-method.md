@@ -68,3 +68,21 @@ The default application limit of 600 requests per IP per minute will interfere w
 Duration trends use k6 request timing in milliseconds, covering send, wait and receive. Connection setup and application processing after the response fall outside that interval. Each trend includes mean, minimum, p50, p90, p95, p99 and maximum. Treat a trend without samples as unavailable. Counter rates use k6's elapsed-time denominator, which can include setup or finishing work. Inspect the actual summary and wall clock before comparing very short runs.
 
 Use server-side in-flight request gauges for simultaneous work, database timestamps for durable completion and worker metrics for service time. The API's peak gauge covers the process lifetime, including any warm-up. Compare API event-loop utilization and event-loop delay separately. Each metrics scrape starts a new loop measurement interval, so use a single sampler for comparisons. A shorter HTTP response alone says nothing about how long JavaScript blocked the event loop.
+
+## Automated suites
+
+Run from the repository root with healthy infrastructure, compiled Node code and no other application processes. [The runner](../scripts/bench.mjs) overrides the defaults in the profile file. It sets a high per-IP limit only on the local test API and uses short-lived JWTs for synthetic customers. It creates a different trial SKU with the same price and starting inventory for each run. Warm-up traffic uses product 2.
+
+| npm command | Workload |
+|---|---|
+| `npm run bench -- smoke` | One mixed VU for three seconds, without warm-up |
+| `npm run bench -- normal` | Ten mixed VUs for 20 seconds |
+| `npm run bench -- compare` | Three rounds of nine variants covering admission, payment timing, pools, prefetch, reads and flash |
+| `npm run bench -- verify` | Three rounds covering sync, async, both client-observed profiles and flash |
+| `npm run bench -- tune` | Three alternating pairs of prefetch 8 and 16 |
+| `npm run bench -- capacity` | Eight seconds each at 10, 50, 100 and 250 VUs, then 150 scheduled checkouts/s for 15 seconds using 30 VUs |
+| `npm run bench -- soak` | Ten mixed VUs for two minutes |
+
+In the `verify` group, only the two client-observed profiles enable `POLL=true`. Each uses five VUs for four seconds and polls order status after acceptance with 20 ms between further requests. `client_completion_ms` measures elapsed wall time from submission through the first confirmed response. The harness checks that the number of client confirmations equals fresh acceptances. Polling adds extra HTTP operations. A latest status other than CONFIRMED at the 15-second cutoff fails the count comparison.
+
+Run `npm run report` to regenerate the Markdown tables from raw exports. The published comparison graphic uses the two named historical capacity groups. Additional trials get their own timestamped table and remain separate from that graphic.
