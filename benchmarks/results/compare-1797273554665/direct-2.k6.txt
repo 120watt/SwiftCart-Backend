@@ -1,0 +1,38 @@
+
+
+  █ THRESHOLDS 
+
+    unexpected_rate
+    ✓ 'rate<0.01' rate=0.00%
+
+    workload_requests
+    ✓ 'count>0' count=16353
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    product_ms.....................: avg=2.9ms  min=545.2µs p(50)=2.75ms p(90)=3.85ms p(95)=4.39ms p(99)=5.78ms max=44.42ms
+    unexpected.....................: 0      0/s
+    unexpected_rate................: 0.00%  0 out of 16353
+    workload_ms....................: avg=2.9ms  min=545.2µs p(50)=2.75ms p(90)=3.85ms p(95)=4.39ms p(99)=5.78ms max=44.42ms
+    workload_requests..............: 16353  3265.034488/s
+
+    HTTP
+    http_req_duration..............: avg=2.9ms  min=545.2µs p(50)=2.75ms p(90)=3.85ms p(95)=4.39ms p(99)=5.78ms max=44.42ms
+      { expected_response:true }...: avg=2.9ms  min=545.2µs p(50)=2.75ms p(90)=3.85ms p(95)=4.39ms p(99)=5.78ms max=44.42ms
+    http_req_failed................: 0.00%  0 out of 16354
+    http_reqs......................: 16354  3265.234147/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.04ms min=545.2µs p(50)=2.8ms  p(90)=3.94ms p(95)=4.53ms p(99)=6.07ms max=45.52ms
+    iterations.....................: 16353  3265.034488/s
+    vus............................: 10     min=10         max=10
+    vus_max........................: 10     min=10         max=10
+
+    NETWORK
+    data_received..................: 17 MB  3.5 MB/s
+    data_sent......................: 1.5 MB 294 kB/s
+
+
+

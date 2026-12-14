@@ -1,0 +1,90 @@
+{
+  "started": "2026-12-14T23:47:49.256Z",
+  "target": "http://127.0.0.1:3100",
+  "worker": "running in Docker",
+  "requests": {
+    "total": 18,
+    "pending": 0,
+    "failed": 0
+  },
+  "assertions": {
+    "total": 25,
+    "pending": 0,
+    "failed": 0
+  },
+  "failures": 0,
+  "steps": [
+    {
+      "name": "Health",
+      "status": 200
+    },
+    {
+      "name": "Readiness",
+      "status": 200
+    },
+    {
+      "name": "Register a new customer",
+      "status": 201
+    },
+    {
+      "name": "Log in",
+      "status": 200
+    },
+    {
+      "name": "List products",
+      "status": 200
+    },
+    {
+      "name": "Save the current unit price",
+      "status": 200
+    },
+    {
+      "name": "Add a cart line",
+      "status": 200
+    },
+    {
+      "name": "Change quantity",
+      "status": 200
+    },
+    {
+      "name": "Verify the cart total",
+      "status": 200
+    },
+    {
+      "name": "Remove the cart line",
+      "status": 204
+    },
+    {
+      "name": "Check restricted inventory access",
+      "status": 403
+    },
+    {
+      "name": "Buy one unit directly",
+      "status": 202
+    },
+    {
+      "name": "Replay the purchase",
+      "status": 202
+    },
+    {
+      "name": "Change quantity on a used key",
+      "status": 409
+    },
+    {
+      "name": "Read order status",
+      "status": 200
+    },
+    {
+      "name": "List my orders",
+      "status": 200
+    },
+    {
+      "name": "Read process metrics",
+      "status": 200
+    },
+    {
+      "name": "Attempt cancellation",
+      "status": 409
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 * text=auto eol=lf
 benchmarks/results/** -text
 benchmarks/results/outage-error-excerpt.txt text eol=lf
+benchmarks/results/reconciliation.json text eol=lf
 benchmarks/results/**/*.k6.txt -whitespace
 benchmarks/results/*tests.txt -whitespace
 benchmarks/results/**/*.json linguist-generated

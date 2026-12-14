@@ -1,0 +1,11 @@
+{
+  "inventory_mismatches": 0,
+  "reservation_mismatches": 0,
+  "unresolved": 0,
+  "stale_outbox": 0,
+  "repeated_publications": 15,
+  "payment_mismatches": 0,
+  "requeued": 0,
+  "refreshed": 1078,
+  "expired": 0
+}

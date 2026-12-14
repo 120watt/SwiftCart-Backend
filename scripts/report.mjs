@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { capacityChart } from "./capacity-chart.mjs";
 const root = "benchmarks/results";
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const fixed = (n, p = 2) => (Number.isFinite(n) ? n.toFixed(p) : "—");
@@ -236,6 +237,7 @@ for (const folder of readdirSync(root, { withFileTypes: true })
   );
 }
 if (!rows.length) throw new Error("No completed trials");
+capacityChart(rows, root);
 writeFileSync(join(root, "summary.md"), docs.join("\n") + "\n");
 for (const group of new Set(
   rows.map((r) => r.folder + "/" + r.name.replace(/-\d+$/, "")),
