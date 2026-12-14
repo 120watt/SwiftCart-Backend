@@ -1,0 +1,70 @@
+name: swiftcart
+x-runtime: &runtime
+  build: .
+  image: swiftcart-backend:local
+  env_file: .env
+  environment:
+    DB_HOST: db
+    REDIS_HOST: redis
+    MQ_HOST: rabbit
+    BIND_HOST: 0.0.0.0
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    rabbit: { condition: service_healthy }
+  profiles: [app]
+services:
+  db:
+    image: postgres:17-alpine
+    command: ["postgres","-c","shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_USER: swiftcart
+      POSTGRES_DB: swiftcart
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run npm run init:local}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U swiftcart -d swiftcart"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  rabbit:
+    image: rabbitmq:4-management-alpine
+    hostname: swiftcart-rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: swiftcart
+      RABBITMQ_DEFAULT_PASS: ${MQ_PASSWORD:?run npm run init:local}
+    ports: ["127.0.0.1:55672:5672","127.0.0.1:55673:15672"]
+    volumes: ["mqdata:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  api:
+    <<: *runtime
+    command: ["node","dist/src/server.js"]
+    ports: ["127.0.0.1:3100:3100"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3100/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      retries: 15
+  worker:
+    <<: *runtime
+    command: ["node","dist/src/worker.js"]
+    ports: ["127.0.0.1:3101:3101"]
+  publisher:
+    <<: *runtime
+    command: ["node","dist/src/publisher.js"]
+    ports: ["127.0.0.1:3102:3102"]
+volumes:
+  pgdata:
+  mqdata:

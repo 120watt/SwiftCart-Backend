@@ -1,0 +1,212 @@
+import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
+import {
+  config,
+  pool,
+  transaction,
+  HttpError,
+  logger,
+  checkouts,
+  reservations,
+  redis,
+} from "./infra.js";
+import { reserve, release, syncStock } from "./reservations.js";
+import { processOrder } from "./processing.js";
+export { syncStock };
+type Result = { id: number; status: string; replayed: boolean };
+type Prior = {
+  id: number;
+  status: string;
+  product_id: number;
+  quantity: number;
+  unit_price: number;
+};
+export function replay(
+  row: Prior,
+  product: number,
+  qty: number,
+  price: number,
+): Result {
+  if (
+    row.product_id !== product ||
+    row.quantity !== qty ||
+    row.unit_price !== price
+  )
+    throw new HttpError(409, "IDEMPOTENCY_CONFLICT");
+  checkouts.inc({ result: "duplicate" });
+  return { id: row.id, status: row.status, replayed: true };
+}
+
+// Coalesce overlapping retries in this API process, even on the very last unit.
+// Database uniqueness remains the authority across restarts and replicas.
+const pending = new Map<string, Promise<Result>>();
+export async function checkout(
+  user: number,
+  product: number,
+  qty: number,
+  price: number,
+  key: string,
+  requestId: string,
+): Promise<Result> {
+  const scope = user + ":" + key;
+  const running = pending.get(scope);
+  if (running) {
+    await running.catch(() => undefined);
+    return checkout(user, product, qty, price, key, requestId);
+  }
+  const task = accept(user, product, qty, price, key, requestId);
+  pending.set(scope, task);
+  try {
+    return await task;
+  } finally {
+    pending.delete(scope);
+  }
+}
+async function accept(
+  user: number,
+  product: number,
+  qty: number,
+  price: number,
+  key: string,
+  requestId: string,
+): Promise<Result> {
+  if (!Number.isInteger(qty) || qty < 1 || qty > 100)
+    throw new HttpError(400, "INVALID_QUANTITY");
+  const id = randomUUID();
+  const useRedis = config.admission === "redis";
+  const priorSql =
+    "SELECT id,status,product_id,quantity,unit_price FROM orders WHERE user_id=$1 AND idempotency_key=$2";
+  const prior = (await pool.query<Prior>(priorSql, [user, key])).rows[0];
+  if (prior) return replay(prior, product, qty, price);
+  if (useRedis && !(await reserve(product, id, qty))) {
+    checkouts.inc({ result: "stock_rejected" });
+    throw new HttpError(409, "OUT_OF_STOCK");
+  }
+  let snapshot: { available: number; revision: string } | undefined;
+  let result: Result;
+  try {
+    result = await transaction(async (c) => {
+      // The unique index serializes races on a key even across multiple API processes.
+      const order = (
+        await c.query(
+          `INSERT INTO orders (user_id,product_id,quantity,unit_price,idempotency_key,request_id)
+ SELECT $1,id,$3,price,$5,$6 FROM products WHERE id=$2 AND price=$4
+ ON CONFLICT (user_id,idempotency_key) DO NOTHING RETURNING id,status`,
+          [user, product, qty, price, key, requestId],
+        )
+      ).rows[0];
+      if (!order) {
+        const found = (await c.query<Prior>(priorSql, [user, key])).rows[0];
+        if (found) return replay(found, product, qty, price);
+        if (
+          !(await c.query("SELECT 1 FROM products WHERE id=$1", [product]))
+            .rowCount
+        )
+          throw new HttpError(404, "PRODUCT_NOT_FOUND");
+        throw new HttpError(409, "PRICE_CHANGED");
+      }
+      // UPDATE takes a row lock and rechecks the predicate after a conflicting commit.
+      snapshot = (
+        await c.query(
+          `UPDATE inventory SET available=available-$2,revision=revision+1
+ WHERE product_id=$1 AND available>=$2 RETURNING available,revision`,
+          [product, qty],
+        )
+      ).rows[0];
+      if (!snapshot) {
+        checkouts.inc({ result: "stock_rejected" });
+        throw new HttpError(409, "OUT_OF_STOCK");
+      }
+      await c.query(
+        "INSERT INTO inventory_reservations(id,order_id) VALUES($1,$2)",
+        [id, order.id],
+      );
+      if (config.processing === "async")
+        await c.query("INSERT INTO outbox_events(order_id) VALUES($1)", [
+          order.id,
+        ]);
+      return { id: order.id, status: order.status, replayed: false };
+    });
+  } catch (error) {
+    // A lost COMMIT response is ambiguous. Never blindly credit the SQL balance.
+    if (useRedis)
+      await release(product, id).catch(() =>
+        logger.warn({ requestId }, "Hold will expire"),
+      );
+    throw error;
+  }
+  const update = useRedis
+    ? snapshot
+      ? syncStock(product, id, snapshot)
+      : release(product, id)
+    : redis.del("product:" + product);
+  await update.catch(() =>
+    logger.warn({ requestId }, "Cache needs reconciliation"),
+  );
+  if (!result.replayed) {
+    checkouts.inc({ result: "accepted" });
+    reservations.inc({ mode: config.admission });
+    if (config.processing === "sync") {
+      await processOrder(result.id);
+      result.status = (
+        await pool.query("SELECT status FROM orders WHERE id=$1", [result.id])
+      ).rows[0].status;
+    }
+  }
+  return result;
+}
+
+// Call only inside the transaction that holds the order lock.
+export async function finish(
+  c: PoolClient,
+  id: number,
+  status: "CONFIRMED" | "FAILED" | "CANCELLED",
+) {
+  const order = (
+    await c.query(
+      `UPDATE orders SET status=$2,completed_at=clock_timestamp(),updated_at=clock_timestamp()
+ WHERE id=$1 RETURNING quantity,product_id`,
+      [id, status],
+    )
+  ).rows[0];
+  const hold = await c.query(
+    "UPDATE inventory_reservations SET status=$2 WHERE order_id=$1 AND status='HELD'",
+    [id, status === "CONFIRMED" ? "CONSUMED" : "RELEASED"],
+  );
+  if (!hold.rowCount) throw new Error("Missing held reservation");
+  if (status !== "CONFIRMED")
+    await c.query(
+      "UPDATE inventory SET available=available+$2,revision=revision+1 WHERE product_id=$1",
+      [order.product_id, order.quantity],
+    );
+}
+export async function cancel(user: number, id: number) {
+  const product = await transaction(async (c) => {
+    const order = (
+      await c.query(
+        "SELECT status,product_id FROM orders WHERE id=$1 AND user_id=$2 FOR UPDATE",
+        [id, user],
+      )
+    ).rows[0];
+    if (!order) throw new HttpError(404, "ORDER_NOT_FOUND");
+    if (order.status !== "PENDING")
+      throw new HttpError(409, "ORDER_NOT_PENDING");
+    await finish(c, id, "CANCELLED");
+    return order.product_id;
+  });
+  await syncStock(product).catch(() =>
+    logger.warn({ id }, "Cancelled order needs cache refresh"),
+  );
+}
+export async function restock(product: number, quantity: number) {
+  if (!Number.isInteger(quantity) || quantity < 1)
+    throw new HttpError(400, "INVALID_QUANTITY");
+  const updated = await pool.query(
+    "UPDATE inventory SET total=total+$2,available=available+$2,revision=revision+1 WHERE product_id=$1",
+    [product, quantity],
+  );
+  if (!updated.rowCount) throw new HttpError(404, "PRODUCT_NOT_FOUND");
+  await syncStock(product).catch(() =>
+    logger.warn({ product }, "Restock needs cache refresh"),
+  );
+}
