@@ -1,0 +1,5 @@
+{"service":"redis","acceptedBeforeStop":66778}
+{"service":"redis","duringStatus":503,"persistedDuring":0,"retryId":66779,"confirmedWithPaymentAndStock":2,"restored":true}
+{"service":"db","acceptedBeforeStop":66780}
+Outage check failed: Error
+Check docker compose ps. Recovery command: docker compose start db redis

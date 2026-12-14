@@ -1,0 +1,4 @@
+    throw er; // Unhandled 'error' event
+Error: Connection terminated unexpectedly
+Emitted 'error' event on Client instance at:
+Node.js v26.15.0

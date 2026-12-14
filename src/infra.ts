@@ -81,7 +81,14 @@ export const pool = new Pool({
   statement_timeout: 30000,
   idle_in_transaction_session_timeout: 30000,
 });
-pool.on("error", () => logger.warn("Idle database connection dropped"));
+// pg-pool watches idle clients but removes that listener during checkout.
+// A socket can close between statements (including during broker confirms).
+// Keep an error listener for the client lifetime. Queries still reject and
+// transaction() discards clients that cannot roll back.
+pool.on("connect", (client) => {
+  client.on("error", () => logger.warn("Database connection dropped"));
+});
+pool.on("error", () => logger.debug("Pool discarded an idle connection"));
 export const redis = new Redis({
   host: env.REDIS_HOST ?? "127.0.0.1",
   port: env.REDIS_HOST ? 6379 : 56379,

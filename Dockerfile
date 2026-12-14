@@ -5,7 +5,7 @@ RUN npm ci
 COPY tsconfig*.json ./
 COPY src src
 COPY scripts scripts
-RUN npm run build && npm prune --omit=dev
+RUN npm run build && npm prune --offline --omit=dev --no-audit
 
 FROM node:24-alpine
 WORKDIR /app

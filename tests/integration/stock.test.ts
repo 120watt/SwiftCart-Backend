@@ -6,6 +6,22 @@ import { config, pool, transaction, redis } from "../../src/infra.js";
 import { reserve, release, syncStock } from "../../src/reservations.js";
 import { reconcile } from "../../src/reconcile.js";
 
+test("a dropped checked-out connection aborts only its own transaction", async () => {
+  await expect(
+    transaction(async (client) => {
+      expect(client.listenerCount("error")).toBeGreaterThan(0);
+      // PostgreSQL closes this test transaction between queries. No other
+      // connection, service or server setting is changed.
+      await client.query(
+        "SET LOCAL idle_in_transaction_session_timeout = '100ms'",
+      );
+      await wait(450);
+      await client.query("SELECT 1");
+    }),
+  ).rejects.toThrow(/connection|client|queryable/i);
+  expect((await pool.query("SELECT 1 AS ok")).rows[0].ok).toBe(1);
+});
+
 test("rollback retains the original balance and invalid state transitions are rejected", async () => {
   const get = async () =>
     (await pool.query("SELECT available FROM inventory WHERE product_id=2"))

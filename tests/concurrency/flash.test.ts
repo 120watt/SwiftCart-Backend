@@ -33,6 +33,24 @@ test("retries on the final unit converge, a changed payload conflicts", async ()
   await cancel(2, results[0].id);
 });
 
+test("an overlapping conflicting replay cannot reject the original payload", async () => {
+  const id = await product(1);
+  const key = randomUUID();
+  const buy = (quantity: number) =>
+    checkout(2, id, quantity, 10000, key, randomUUID());
+  const first = await buy(1);
+  const [conflict, replay] = await Promise.allSettled([buy(2), buy(1)]);
+  expect(conflict).toMatchObject({
+    status: "rejected",
+    reason: { code: "IDEMPOTENCY_CONFLICT" },
+  });
+  expect(replay).toMatchObject({
+    status: "fulfilled",
+    value: { id: first.id, replayed: true },
+  });
+  await cancel(2, first.id);
+});
+
 test.each(["redis", "postgres", "redis"] as const)(
   "100 units and 1,000 competing attempts via %s",
   async (mode) => {

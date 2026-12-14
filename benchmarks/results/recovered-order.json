@@ -1,0 +1,21 @@
+{
+  "before": {
+    "id": 66781,
+    "status": "PENDING",
+    "published_at": null,
+    "attempts": 0,
+    "outcome": null,
+    "hold": "HELD",
+    "payments": "0"
+  },
+  "published": 1,
+  "after": {
+    "id": 66781,
+    "status": "CONFIRMED",
+    "published_at": "2026-12-14T18:53:14.918Z",
+    "attempts": 1,
+    "outcome": "CONFIRMED",
+    "hold": "CONSUMED",
+    "payments": "1"
+  }
+}

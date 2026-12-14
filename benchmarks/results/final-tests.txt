@@ -1,0 +1,90 @@
+
+> swiftcart-backend@0.1.0 test
+> vitest run --reporter=verbose --coverage
+
+
+ RUN  v5.1.2 C:/Users/ASUS/Projects/SwiftCart
+      Coverage enabled with v8
+
+{"level":30,"time":1797291912760,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":40,"time":1797291912884,"service":"swiftcart","count":1,"msg":"Outbox batch deferred"}
+{"level":30,"time":1797291913938,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":30,"time":1797291914136,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+ ✓ tests/recovery/processing.test.ts > the publisher defers an unreachable vhost and later confirms the same order 1247ms
+{"level":30,"time":1797291914281,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+ ✓ tests/recovery/processing.test.ts > two real deliveries after a lost outbox update commit a single payment 178ms
+ ✓ tests/recovery/processing.test.ts > a rejected payment restores one unit even on redelivery 171ms
+{"level":30,"time":1797291915651,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":30,"time":1797291915735,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":30,"time":1797291915879,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+ ✓ tests/recovery/processing.test.ts > killing a worker during payment leaves its delivery for the next worker 1420ms
+{"level":40,"time":1797291916032,"service":"swiftcart","requestId":"9818a530-c549-40f4-b786-7956cef5ed50","orderId":67995,"attempt":0,"retry":true,"msg":"Order delivery failed"}
+{"level":40,"time":1797291916289,"service":"swiftcart","requestId":"9818a530-c549-40f4-b786-7956cef5ed50","orderId":67995,"attempt":1,"retry":true,"msg":"Order delivery failed"}
+{"level":40,"time":1797291916337,"service":"swiftcart","requestId":"9818a530-c549-40f4-b786-7956cef5ed50","orderId":67995,"attempt":2,"retry":false,"msg":"Order delivery failed"}
+ ✓ tests/recovery/processing.test.ts > a transient outage exhausts retries, then a repaired worker recovers the order 616ms
+ ✓ tests/concurrency/flash.test.ts > retries on the final unit converge, a changed payload conflicts 98ms
+ ✓ tests/concurrency/flash.test.ts > an overlapping conflicting replay cannot reject the original payload 42ms
+{"level":30,"time":1797291918350,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+stdout | tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis
+{"mode":"redis","attempts":1000,"initial":100,"accepted":100,"rejected":900,"remaining":0,"orders":100,"keys":100,"confirmed":100,"held":0,"expired":0,"missing":0}
+
+ ✓ tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis 1895ms
+stdout | tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via postgres
+{"mode":"postgres","attempts":1000,"initial":100,"accepted":100,"rejected":900,"remaining":0,"orders":100,"keys":100,"confirmed":100,"held":0,"expired":0,"missing":0}
+
+ ✓ tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via postgres 1848ms
+stdout | tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis
+{"mode":"redis","attempts":1000,"initial":100,"accepted":100,"rejected":900,"remaining":0,"orders":100,"keys":100,"confirmed":100,"held":0,"expired":0,"missing":0}
+
+ ✓ tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis 1814ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > exposes probes and metrics with security headers 46ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > rejects duplicate registrations, role injection, truncated passwords and bad credentials 1015ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > serves product details and paginated category and name filters 48ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > requires admin privileges for restocking 31ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > adds concurrently, enforces the quantity ceiling and computes line and cart totals 106ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > rejects missing keys, invalid quantities, missing products and stale prices 61ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > deduplicates checkout, isolates order ownership and cancels before worker pickup 76ms
+{"level":40,"time":1797291929932,"service":"swiftcart","msg":"Database connection dropped"}
+{"level":40,"time":1797291929935,"service":"swiftcart","msg":"Database connection dropped"}
+ ✓ tests/integration/stock.test.ts > a dropped checked-out connection aborts only its own transaction 496ms
+ ✓ tests/integration/stock.test.ts > rollback retains the original balance and invalid state transitions are rejected 61ms
+ ✓ tests/integration/stock.test.ts > Lua rejects invalid units, recovers abandoned holds, rebuilds after key loss 138ms
+ ✓ tests/integration/stock.test.ts > lost event for an old accepted order becomes publishable again 104ms
+ ✓ tests/unit/replay.test.ts > same order returns the durable identity and latest state 2ms
+ ✓ tests/unit/replay.test.ts > changed product, quantity or amount conflicts (3 2 1200) 1ms
+ ✓ tests/unit/replay.test.ts > changed product, quantity or amount conflicts (4 3 1200) 0ms
+ ✓ tests/unit/replay.test.ts > changed product, quantity or amount conflicts (4 2 1199) 0ms
+
+ Test Files  5 passed (5)
+      Tests  25 passed (25)
+   Start at  05:15:10
+   Duration  20.54s (tests 68%, import 30%, transform 1%, worker 1%)
+
+     Import  28 modules were evaluated 36 times · 5.68s total, 30% of tracked time
+             ~1.26s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+ % Coverage report from v8
+------------------|---------|----------|---------|---------|--------------------
+File              | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s  
+------------------|---------|----------|---------|---------|--------------------
+All files         |   88.49 |    77.19 |   77.66 |   91.06 |                    
+ src              |   87.97 |    77.96 |   79.68 |    89.9 |                    
+  app.ts          |   77.41 |       40 |      75 |   82.75 | 26-34,64           
+  checkout.ts     |   83.33 |    82.45 |   66.66 |   86.07 | ...227,232,237,244 
+  infra.ts        |   90.09 |    71.11 |   78.94 |   91.66 | 23,207-214         
+  processing.ts   |    91.3 |    87.23 |   83.33 |   91.76 | ...199-200,203-204 
+  reservations.ts |   88.88 |    91.66 |     100 |   93.33 | 70                 
+ src/http         |   94.06 |    73.68 |   90.47 |   97.16 |                    
+  auth.ts         |   97.05 |    81.25 |     100 |   96.87 | 54                 
+  shop.ts         |   92.85 |    68.18 |    87.5 |   97.29 | 85,105             
+ src/messaging    |   79.62 |    76.92 |   55.55 |    85.1 |                    
+  broker.ts       |   79.62 |    76.92 |   55.55 |    85.1 | 25,39-41,65,71-72  
+------------------|---------|----------|---------|---------|--------------------
+
+=============================== Coverage summary ===============================
+Statements   : 88.49% ( 454/513 )
+Branches     : 77.19% ( 176/228 )
+Functions    : 77.66% ( 80/103 )
+Lines        : 91.06% ( 428/470 )
+================================================================================

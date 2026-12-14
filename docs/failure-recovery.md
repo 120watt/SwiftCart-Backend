@@ -17,9 +17,11 @@ A checkout can commit even if the client never receives its response. Retry the 
 | Customer cancels before a worker claims the order | `CANCELLED` and restored stock | A later delivery skips the cancelled order. Once processing begins, cancellation is refused. |
 | Worker exhausts transient retries | Payment may be unresolved. Inventory stays held. | Check the dead-letter queue, repair the dependency, then reconcile stale orders. |
 
-[Redis admission](../src/reservations.ts) tracks pending holds separately from the SQL stock snapshot. A hold can temporarily count against the available quantity twice while an older response is in flight. The revision guard prevents an old snapshot from replacing a newer one. A refresh after five seconds or a cache miss reads PostgreSQL again. Redis failure during admission rejects the attempt with a retryable error. SQL still checks available units under a row lock, including after Redis restarts. Never increment SQL stock solely because a Redis deadline passed.
+[Redis admission](../src/reservations.ts) tracks pending holds separately from the SQL stock snapshot. A hold can temporarily count against the available quantity twice while an older response is in flight. The revision guard prevents an old snapshot from replacing a newer one. On the next reservation, a missing snapshot or one older than five seconds triggers a fresh read from PostgreSQL. A default provisional hold lasts 15 seconds. Expired entries are swept on access, up to 256 per Lua call. Manual reconciliation repeats the sweep until a batch returns fewer than 256.
 
-In synchronous benchmark mode the API calls the same payment routine directly after committing an order. A crash here leaves no delivery for RabbitMQ to requeue. Recovery must find unfinished orders by age in PostgreSQL and issue the missing event.
+When Redis admission fails the API returns a retryable 503. If the SQL transaction fails, the API attempts to remove the provisional hold. A failure while refreshing Redis after a successful commit logs a warning and leaves the accepted order intact. SQL still checks available units under a row lock, including after Redis restarts. Never increment SQL stock solely because a Redis deadline passed.
+
+In synchronous benchmark mode the API calls the same payment routine directly after committing an order. A crash or transient payment error here can leave a durable order without an outbox event. Retrying the key returns the stored order without triggering another payment. Start the publisher and worker, then run reconciliation once the unfinished order has passed the age threshold below.
 
 ## Delivery contract
 
@@ -33,7 +35,7 @@ The worker retries a failed message up to `MAX_RETRIES` times in addition to the
 
 ## Operator checks
 
-Run these commands from the repository root against the local Compose stack.
+Run these commands from the repository root against the local Compose stack. `GET /ready` checks PostgreSQL and, in Redis admission mode, Redis. A healthy response alone cannot establish that a publisher, RabbitMQ or a worker is available.
 
 ```sh
 docker compose ps
@@ -41,7 +43,7 @@ docker compose exec rabbit rabbitmqctl list_queues name messages_ready messages_
 docker compose exec db psql -U swiftcart -d swiftcart
 ```
 
-In the SQL shell, inspect the oldest rows and compare the order ID and request ID with the structured worker logs.
+In the SQL shell, inspect the oldest rows and compare the order ID and request ID with the structured worker logs. Successful finalization logs require `LOG_LEVEL=debug`. The original checkout response also has an `X-Request-Id` header. A replay has its own HTTP request ID, while the order retains its original one.
 
 ```sql
 SELECT o.id, o.request_id, o.status, now() - o.updated_at AS age,
@@ -55,21 +57,66 @@ WHERE o.status IN ('PENDING', 'PROCESSING') OR e.last_error IS NOT NULL
 ORDER BY o.updated_at LIMIT 20;
 ```
 
-1. Check worker availability and broker connections first. The queue gauge counts **ready** messages and can be zero while workers still hold deliveries.
-2. Inspect dead letters in RabbitMQ management on loopback port 55673 using the local Compose account. Preserve messages for diagnosis. A historical dead letter can refer to an order already recovered by reconciliation.
-3. Correct the underlying failure and restore the publisher and workers. Check the SQL output again. Use `npm run reconcile` for stale durable orders. [Reconciliation](../src/reconcile.ts) checks for unfinished orders older than 120 seconds and creates missing outbox entries or makes stale publications due again. It leaves recent publications alone and refreshes Redis stock snapshots. Avoid manually editing stock or generating a replacement checkout.
+Exit the SQL shell with `\q`. Continue in the host terminal.
+
+1. Check worker availability and broker connections first. The worker's `swiftcart_queue_ready` gauge on `http://127.0.0.1:3101/metrics` counts **ready** messages and can be zero while workers still hold deliveries. An unsuccessful broker check sets the gauge to `NaN`.
+2. Inspect dead letters in [RabbitMQ management](http://127.0.0.1:55673) using the local `swiftcart` account and private `MQ_PASSWORD`. Preserve messages for diagnosis. A historical dead letter can refer to an order already recovered by reconciliation.
+3. Correct the underlying failure and restore the publisher and workers. Check the SQL output again. Use `npm run reconcile` for stale durable orders. [Reconciliation](../src/reconcile.ts) checks for pending or processing orders whose last update was over 120 seconds ago. It creates missing events or marks old published or deferred events due again. It leaves recent publications and already-due events alone, then refreshes Redis stock snapshots. Avoid manually editing stock or generating a replacement checkout.
 4. Confirm each affected order reaches a terminal state. A successfully processed payment has one payment result and one processed marker. A cancelled order should have neither.
 
-The reconciliation output reports the audit snapshot **before** requeueing. Run it again after the backlog drains. Review inventory, reservation and payment mismatches individually. The script exits with a failure code on those discrepancies and never infers a charge or edits PostgreSQL stock to make the numbers match. A repeated publication can indicate a previous publish failure or a duplicate send. The worker delivery counters distinguish retries from orders skipped in a terminal state.
+The reconciliation output includes an audit snapshot taken **before** requeueing. Run it again after the backlog drains. The script exits with a failure code on inventory, reservation or payment mismatches. It never infers a charge or edits PostgreSQL stock to make the numbers match.
 
-This design assumes a single local broker with persistent storage. Losing both the PostgreSQL data and its backups is outside its recovery model.
+| Field | Interpretation |
+| --- | --- |
+| `inventory_mismatches` | Products where total minus available differs from units in pending, processing and confirmed orders. |
+| `reservation_mismatches` | Orders with a missing reservation or one whose status disagrees with the order. |
+| `payment_mismatches` | Confirmed or failed orders with a missing processed marker or missing or inconsistent payment outcome. Check cancellations separately. |
+| `unresolved`, `stale_outbox` | Orders with no completion timestamp, and unpublished events created more than 120 seconds ago. During a busy run these can include work still progressing. |
+| `repeated_publications` | Outbox rows with more than one publish attempt. This includes failed attempts. Worker counters distinguish retries from deliveries skipped after completion or cancellation. |
+| `requeued`, `refreshed`, `expired` | Events made publishable, product snapshots processed and expired Redis deadline entries swept by this invocation. |
+
+### Operating limits
+
+Reconciliation scans durable records and refreshes every product in batches of 32. It also evicts product detail cache entries. Run it away from measured traffic. Persistent orders, published events, indexes and dead letters consume storage over time. There is no automated retention or backup policy. This design uses one local broker with persistent storage. The tests cover service restarts and leave backup restoration, disk loss and broker failover unverified.
 
 ## Repeat the recovery tests
 
-Use a dedicated, migrated, seeded local stack with the API, publisher and worker stopped. Keep `PROCESSING=async`, `FAILURE_RATE=0` and `TRANSIENT_RATE=0` for the initial configuration.
+Use a dedicated local stack with the API, publisher and worker stopped. Keep `ADMISSION=redis`, `PROCESSING=async`, `FAILURE_RATE=0` and `TRANSIENT_RATE=0` for the initial configuration. For a fresh checkout run the following from the repository root. Skip initialization if you already have a private `.env`. The seed script preserves existing stock, so check that product 2 has sufficient units on a reused database.
 
 ```sh
+npm ci
+npm run init:local
+docker compose up -d --wait db redis rabbit
+npm run migrate
+npm run seed
+npm run test:integration
 npm run test:recovery
 ```
 
-[The messaging tests](../tests/recovery/processing.test.ts) intentionally select a missing RabbitMQ virtual host, replay a published outbox row, reject a payment, terminate a worker subprocess during payment and exercise bounded retries. The last case retains a dead letter as diagnostic evidence and republishes the corresponding order after restoring payment. The suite consumes pending local messages and creates real orders, so use a separate stack from any ongoing demo or benchmark.
+[The stock tests](../tests/integration/stock.test.ts) cover rollback, invalid transitions, expired Redis holds, key loss and requeueing. [The messaging tests](../tests/recovery/processing.test.ts) intentionally select a missing RabbitMQ virtual host, replay a published outbox row, reject a payment, terminate a worker subprocess during payment and exercise bounded retries. The last case retains a dead letter as diagnostic evidence and republishes the corresponding order after restoring payment. The suite consumes pending local messages and creates synthetic orders, so keep it separate from any ongoing demo or benchmark.
+
+### Interrupt Redis and PostgreSQL
+
+The following optional check **stops and restarts the local Redis and PostgreSQL containers**, one at a time. Run only on this project's dedicated Compose stack with no competing users. Keep the three infrastructure services healthy, ports 3100–3102 free and all application processes stopped. Use a local Docker context and the defaults above.
+
+```sh
+npm run build
+node scripts/check-outages.mjs
+docker compose ps
+```
+
+[The wrapper](../scripts/check-outages.mjs) starts its own API, publisher and worker. [The check](../scripts/outages.mjs) verifies service identity, Docker project, working directory and container health. For each interruption it places an order, stops the dependency, attempts a second checkout, restarts the dependency in a `finally` block and waits for readiness. It checks that the interrupted request returned 503 and created no order, retries the same key, then verifies both purchases against the order API, payment records and inventory reservations.
+
+The [recorded local run](../benchmarks/results/outages.jsonl) shows a 503 with no order written during each interruption and two confirmed orders per service after recovery. This covers requests sent while a service was already stopped. A connection lost during SQL commit can still leave a durable order, which is why callers must reuse the original key. If the runner itself is interrupted, check `docker compose ps` and use `docker compose start db redis` to restore any stopped dependency before repeating the audit.
+
+### PostgreSQL interruption investigation
+
+The first interruption test passed. A [later run failed](../benchmarks/results/outage-failure.txt) while verifying recovery. A PostgreSQL connection closed while checked out and the background process received an [unhandled client error](../benchmarks/results/outage-error-excerpt.txt). The original pool-level error listener covered idle clients. It could not handle an error between statements on a borrowed client.
+
+The retry after database restart had already created order 66781. Its outbox event had zero attempts, its reservation was HELD and no payment existed. Running the publisher and consumer again dispatched the outstanding event. The [before and after query](../benchmarks/results/recovered-order.json) shows one confirmed payment, one publication attempt and a consumed reservation. This was a manual restart. The test did not require correcting the inventory balance or inserting a replacement order.
+
+[The pool](../src/infra.ts) now installs an error listener on each new client for its lifetime. Failed queries still reject. The transaction helper discards clients when rollback fails. The [regression](../tests/integration/stock.test.ts) sets a transaction-local idle timeout, waits for PostgreSQL to close that connection, checks that the query rejects and verifies another query succeeds.
+
+In the [post-fix interruption run](../benchmarks/results/outages-revised.jsonl), Redis and PostgreSQL each returned to service. The API rejected checkouts during downtime with 503. Both pre-interruption orders and both retried purchases were confirmed with their payment and inventory records. [Process logs](../benchmarks/results/outage-retry-log.jsonl) show disconnects and publisher retries.
+
+During a separate [test run](../benchmarks/results/overlapping-tests.txt), Compose started a competing publisher while the outbox test expected to publish the due row itself. That test failed when its publish call returned zero. With only infrastructure running, [all 25 tests passed](../benchmarks/results/final-tests.txt), including the publisher retry, connection interruption and overlapping idempotency tests. Run tests separately from the demo services.

@@ -59,18 +59,23 @@ export async function checkout(
   const scope = user + ":" + key;
   const running = pending.get(scope);
   if (running) {
+    if (
+      running.product !== product ||
+      running.qty !== qty ||
+      running.price !== price
+    ) {
+      // A conflicting request can itself be a failed replay. Its failure
+      // cannot tell us which payload (if any) owns the durable key.
+      try {
+        await running.result;
+      } catch {
+        return checkout(user, product, qty, price, key, requestId);
+      }
+      throw new HttpError(409, "IDEMPOTENCY_CONFLICT");
+    }
     const order = await running.result;
-    return replay(
-      {
-        ...order,
-        product_id: running.product,
-        quantity: running.qty,
-        unit_price: running.price,
-      },
-      product,
-      qty,
-      price,
-    );
+    checkouts.inc({ result: "duplicate" });
+    return { ...order, replayed: true };
   }
   const task = accept(user, product, qty, price, key, requestId);
   pending.set(scope, { result: task, product, qty, price });
