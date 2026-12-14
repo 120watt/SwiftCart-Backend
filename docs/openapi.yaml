@@ -1,0 +1,473 @@
+openapi: 3.0.3
+info:
+  title: Swift Cart
+  version: 0.1.0
+  description: |
+    Local flash-sale demo. All prices are integer paise. Registration creates customers only.
+    Send JSON up to 16 KiB. An IP limit applies to API routes, with an extra cap on authentication.
+    Checkout buys one product directly and leaves the cart unchanged.
+servers:
+  - url: http://127.0.0.1:3100
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Check HTTP liveness
+      security: []
+      responses:
+        '200':
+          description: HTTP server running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, example: ok}
+                  service: {type: string, example: swiftcart}
+  /ready:
+    get:
+      operationId: ready
+      summary: Check backing services
+      security: []
+      responses:
+        '200': {$ref: '#/components/responses/Ready'}
+        '503': {$ref: '#/components/responses/Ready'}
+  /metrics:
+    get:
+      operationId: metrics
+      summary: Scrape Prometheus metrics on the local network
+      security: []
+      responses:
+        '200':
+          description: Current process metrics
+          content:
+            text/plain:
+              schema: {type: string}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      summary: Register a customer
+      security: []
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '201':
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email, role]
+                properties:
+                  id: {$ref: '#/components/schemas/Id'}
+                  email: {type: string, format: email}
+                  role: {type: string, enum: [customer]}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Obtain a one-hour bearer token
+      security: []
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '200':
+          description: Signed JWT with user ID and role
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, id, role]
+                properties:
+                  token: {type: string}
+                  id: {$ref: '#/components/schemas/Id'}
+                  role: {type: string, enum: [customer, admin]}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      summary: List products by increasing ID
+      security: []
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Limit'}
+        - name: category
+          in: query
+          description: Exact category
+          schema: {type: string, minLength: 1, maxLength: 100}
+        - name: q
+          in: query
+          description: Case-insensitive substring of the name
+          schema: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        '200':
+          description: Matching products
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Page'}
+                  - type: object
+                    properties:
+                      items: {type: array, items: {$ref: '#/components/schemas/Product'}}
+        '400': {$ref: '#/components/responses/Invalid'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/products/{id}:
+    get:
+      operationId: getProduct
+      summary: Read one product and its indicative available stock
+      description: When caching is enabled this snapshot may lag a stock update by five seconds.
+      security: []
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Product'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '404': {$ref: '#/components/responses/Missing'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/admin/products/{id}/restock:
+    post:
+      operationId: restock
+      summary: Add inventory as an administrator
+      description: Each successful call adds units. Recheck stock before repeating an ambiguous request.
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [quantity]
+              properties:
+                quantity: {type: integer, minimum: 1, maximum: 1000000, example: 10}
+      responses:
+        '204': {description: Stock added}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403':
+          description: Requires a current administrator account (FORBIDDEN)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404': {$ref: '#/components/responses/Missing'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/cart:
+    get:
+      operationId: getCart
+      summary: Read the current customer's cart at current prices
+      responses:
+        '200':
+          description: Cart and total in paise
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, name, price, quantity, subtotal]
+                      properties:
+                        productId: {$ref: '#/components/schemas/Id'}
+                        name: {type: string}
+                        price: {$ref: '#/components/schemas/Price'}
+                        quantity: {$ref: '#/components/schemas/Quantity'}
+                        subtotal: {type: integer, format: int64, example: 20000}
+                  total: {type: integer, format: int64, example: 20000}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/cart/items:
+    post:
+      operationId: addCartItem
+      summary: Add quantity to a line, up to 100 total
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Line'}
+      responses:
+        '200': {$ref: '#/components/responses/Line'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/cart/items/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    patch:
+      operationId: updateCartItem
+      summary: Set an existing line's quantity by product ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [quantity]
+              properties:
+                quantity: {$ref: '#/components/schemas/Quantity'}
+      responses:
+        '200': {$ref: '#/components/responses/Line'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: removeCartItem
+      summary: Remove a line by product ID
+      responses:
+        '204': {description: Item removed}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/checkout:
+    post:
+      operationId: checkout
+      summary: Buy one product directly
+      description: |
+        For each purchase use a new key. A successful order binds that key to this
+        user and body. Repeating it returns the same order ID and current state.
+        A conflicting body returns 409. After a timeout or 503 retry with the original
+        key and unchanged body. Use the order endpoint to check fulfillment.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, pattern: '^[!-~]{1,128}$', example: demo-buy-01}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId, quantity, expectedPrice]
+              properties:
+                productId: {$ref: '#/components/schemas/Id'}
+                quantity: {$ref: '#/components/schemas/Quantity'}
+                expectedPrice: {$ref: '#/components/schemas/Price'}
+            example: {productId: 2, quantity: 1, expectedPrice: 10000}
+      responses:
+        '202':
+          description: Durable order accepted or replayed. Payment may still be pending.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, replayed]
+                properties:
+                  id: {$ref: '#/components/schemas/Id'}
+                  status: {$ref: '#/components/schemas/Status'}
+                  replayed: {type: boolean}
+              example: {id: 42, status: PENDING, replayed: false}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409':
+          description: Conflict with the current stock, price or previous purchase
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                unavailable: {value: {error: OUT_OF_STOCK}}
+                price: {value: {error: PRICE_CHANGED}}
+                conflict: {value: {error: IDEMPOTENCY_CONFLICT}}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/orders:
+    get:
+      operationId: listOrders
+      summary: List the current customer's orders by descending ID
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: Owned orders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Page'}
+                  - type: object
+                    properties:
+                      items: {type: array, items: {$ref: '#/components/schemas/Order'}}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Read a single owned order
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: Order and processing status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      summary: Cancel an owned PENDING order and release inventory
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '204': {description: Cancelled}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/Id'}
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 10000, default: 1}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [email, password]
+            properties:
+              email: {type: string, format: email, maxLength: 254, example: shopper@example.test}
+              password:
+                type: string
+                format: password
+                minLength: 8
+                maxLength: 72
+                writeOnly: true
+                description: At most 72 UTF-8 bytes
+  responses:
+    Ready:
+      description: Readiness check
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ready: {type: boolean}
+    Line:
+      description: Updated cart line
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Line'}
+    Invalid:
+      description: INVALID_REQUEST or INVALID_QUANTITY
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: UNAUTHORIZED or INVALID_LOGIN
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Missing:
+      description: PRODUCT_NOT_FOUND, ITEM_NOT_FOUND or ORDER_NOT_FOUND
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: EMAIL_TAKEN, CART_LIMIT, CART_TOTAL_TOO_LARGE or ORDER_NOT_PENDING
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    RateLimited:
+      description: RATE_LIMITED. Wait according to the Retry-After header.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: RESERVATION_UNAVAILABLE or SERVICE_UNAVAILABLE
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Error:
+      description: Error such as invalid JSON body size or encoding (413 or 415), throttling (429) or service unavailability (503)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Id: {type: integer, minimum: 1, maximum: 2147483647, example: 2}
+    Quantity: {type: integer, minimum: 1, maximum: 100, example: 1}
+    Price: {type: integer, minimum: 1, maximum: 2147483647, description: Unit price in paise, example: 10000}
+    Status: {type: string, enum: [PENDING, PROCESSING, CONFIRMED, FAILED, CANCELLED]}
+    Product:
+      type: object
+      required: [id, name, category, price, available]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        category: {type: string}
+        price: {$ref: '#/components/schemas/Price'}
+        available: {type: integer, minimum: 0}
+    Line:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity]
+      properties:
+        productId: {$ref: '#/components/schemas/Id'}
+        quantity: {$ref: '#/components/schemas/Quantity'}
+    Page:
+      type: object
+      required: [items, page, limit]
+      properties:
+        page: {type: integer}
+        limit: {type: integer}
+    Order:
+      type: object
+      required: [id, productId, quantity, unitPrice, status, createdAt, completedAt]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        productId: {$ref: '#/components/schemas/Id'}
+        quantity: {$ref: '#/components/schemas/Quantity'}
+        unitPrice: {$ref: '#/components/schemas/Price'}
+        status: {$ref: '#/components/schemas/Status'}
+        createdAt: {type: string, format: date-time}
+        completedAt: {type: string, format: date-time, nullable: true}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string, example: INVALID_REQUEST}
