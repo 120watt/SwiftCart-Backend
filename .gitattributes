@@ -1,2 +1,6 @@
 * text=auto eol=lf
 benchmarks/results/** -text
+benchmarks/results/**/*.k6.txt -whitespace
+benchmarks/results/tests.txt -whitespace
+benchmarks/results/**/*.json linguist-generated
+benchmarks/results/**/*.k6.txt linguist-generated
