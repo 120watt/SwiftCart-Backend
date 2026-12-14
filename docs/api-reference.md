@@ -12,6 +12,25 @@ The local API listens at `http://127.0.0.1:3100`. See the [OpenAPI contract](ope
 
 Each full run creates one account and one order. Keep the populated environment local and clear the generated password and token after use. The collection uses synthetic accounts and never needs a real payment method.
 
+### Repeat the collection from a terminal
+
+The [sanitized Newman run](../benchmarks/results/postman.json) used a separate API bound to port 3110 with the worker stopped to exercise cancellation. To repeat that case, start the seeded infrastructure, run the commands below from the repository root and leave the worker stopped. Use two terminals. Newman is an optional test tool.
+
+In the first terminal, launch the compiled API on the alternate port.
+
+```sh
+npm run build
+node -e "process.env.API_PORT='3110'; import('./dist/src/server.js')"
+```
+
+In the second terminal, execute the requests. The environment file stays unchanged.
+
+```sh
+npx --yes newman@6.2.3 run postman/SwiftCart.postman_collection.json -e postman/SwiftCart.local.postman_environment.json --env-var baseUrl=http://127.0.0.1:3110 --ignore-redirects
+```
+
+Stop the temporary API with Ctrl+C. With a worker running the cancellation can instead return 409, which triggers an additional assertion on its error code.
+
 ## Endpoint map
 
 All paths in the table start with `/api/v1`. Use `Content-Type: application/json` for bodies. Authenticated requests require `Authorization: Bearer <token>`. Unknown JSON fields fail validation on schema-checked bodies. The body limit is 16 KiB.
