@@ -21,7 +21,7 @@ export function ServiceStateBadge({
   label?: string;
 }) {
   const cls =
-    state === "healthy"
+    state === "healthy" || state === "reachable"
       ? "badge badge-ok"
       : state === "stale" || state === "unknown"
         ? "badge badge-warn"

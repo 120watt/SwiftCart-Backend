@@ -57,24 +57,11 @@ function probeHttp(
 }
 
 function attachFixedProbes(middlewares: Connect.Server) {
-  middlewares.use("/prom", (req, res, next) => {
-    const rawUrl = req.url ?? "/";
-    const rawPath = rawUrl.split("?")[0];
-    let normalized = rawPath;
-    try {
-      normalized = decodeURIComponent(rawPath);
-    } catch {
-      res.statusCode = 400;
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ error: "INVALID_PROXY_PATH" }));
-      return;
-    }
-    if (
-      req.method !== "GET" ||
-      normalized.includes("..") ||
-      normalized.includes("//") ||
-      !ALLOWED_PROM_PATHS.has(normalized)
-    ) {
+  // Match the same raw prefix as Vite before any mount strips or decodes it.
+  middlewares.use((req, res, next) => {
+    const path = (req.url ?? "").split("?")[0];
+    if (!path.startsWith("/prom")) return next();
+    if (req.method !== "GET" || !ALLOWED_PROM_PATHS.has(path.slice(5))) {
       res.statusCode = 403;
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify({ error: "FORBIDDEN_PROXY_PATH" }));
@@ -84,6 +71,11 @@ function attachFixedProbes(middlewares: Connect.Server) {
   });
 
   middlewares.use("/probe/services", async (req, res) => {
+    if (req.originalUrl?.split("?")[0] !== "/probe/services") {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
     if (req.method !== "GET") {
       res.statusCode = 405;
       res.end();
@@ -121,15 +113,15 @@ function swiftcartProxyGuards(): Plugin {
 }
 
 const proxyConfig = {
-  "/api": {
+  "^/api/v1/": {
     target: "http://127.0.0.1:3100",
     changeOrigin: false,
   },
-  "/health": {
+  "^/health(?:[?]|$)": {
     target: "http://127.0.0.1:3100",
     changeOrigin: false,
   },
-  "/ready": {
+  "^/ready(?:[?]|$)": {
     target: "http://127.0.0.1:3100",
     changeOrigin: false,
   },

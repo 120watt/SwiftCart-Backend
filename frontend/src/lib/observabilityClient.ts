@@ -1,6 +1,6 @@
 import { api } from "./apiClient";
 
-export type ServiceState = "healthy" | "unavailable" | "stale" | "unknown";
+export type ServiceState = "reachable" | "healthy" | "unavailable" | "stale" | "unknown";
 
 export interface ProbeServiceEntry {
   status: "healthy" | "unavailable";
@@ -141,17 +141,14 @@ function classifyTarget(
   lastScrape?: string;
   lastError?: string;
 } {
+  if (processProbe?.status === "unavailable") {
+    return { state: "unavailable", detail: processProbe.detail ?? "Metrics port unreachable" };
+  }
   if (!promUp) {
     if (processProbe?.status === "healthy") {
       return {
-        state: "healthy",
+        state: "reachable",
         detail: `HTTP port listening (${processProbe.latencyMs} ms); Prometheus offline`,
-      };
-    }
-    if (processProbe?.status === "unavailable") {
-      return {
-        state: "unavailable",
-        detail: processProbe.detail ?? "Metrics port unreachable",
       };
     }
     return {
@@ -160,12 +157,6 @@ function classifyTarget(
     };
   }
   if (!target) {
-    if (processProbe?.status === "unavailable") {
-      return {
-        state: "unavailable",
-        detail: processProbe.detail ?? "Metrics port unreachable",
-      };
-    }
     return { state: "unknown", detail: "Target not registered in Prometheus" };
   }
   if (target.health !== "up") {
@@ -185,7 +176,7 @@ function classifyTarget(
     };
   }
   return {
-    state: "healthy",
+    state: "reachable",
     detail: `Scraped in ${Math.round(target.lastScrapeDuration * 1000)} ms`,
     lastScrape: target.lastScrape,
   };
@@ -211,7 +202,7 @@ export async function fetchSystemHealth(): Promise<SystemHealthSnapshot> {
     healthRes.status === "fulfilled"
       ? {
           state:
-            healthRes.value.data.status === "ok" ? "healthy" : "unavailable",
+            healthRes.value.data?.status === "ok" ? "healthy" : "unavailable",
           latencyMs: healthRes.value.durationMs,
           requestId: healthRes.value.requestId,
           detail: `HTTP 200 (${healthRes.value.durationMs} ms) — liveness only`,
@@ -280,7 +271,7 @@ export async function fetchSystemHealth(): Promise<SystemHealthSnapshot> {
   const rabbitMgmt: SystemHealthSnapshot["rabbitMgmt"] = svc
     ? svc.rabbit.status === "healthy"
       ? {
-          state: "healthy",
+          state: "reachable",
           detail: `Management UI HTTP ${svc.rabbit.httpStatus} (${svc.rabbit.latencyMs} ms)`,
         }
       : {

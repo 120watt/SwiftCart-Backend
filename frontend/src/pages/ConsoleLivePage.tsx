@@ -37,7 +37,7 @@ function singleNumber(samples: PromInstantSample[] | undefined): {
   if (!Number.isFinite(num)) {
     return { present: true, value: null, isNaNValue: true };
   }
-  return { present: true, value: Math.round(num * 1000) / 1000, isNaNValue: false };
+  return { present: true, value: num, isNaNValue: false };
 }
 
 function mergeRangeSeries(
@@ -47,9 +47,7 @@ function mergeRangeSeries(
   for (const item of seriesList) {
     if (!item.series) continue;
     for (const s of item.series) {
-      const label =
-        Object.values(s.metric).find((v) => v && v !== "api" && v !== "worker") ??
-        null;
+      const label = s.metric.result ?? s.metric.status;
       const key = label ? `${item.name}:${label}` : item.name;
       for (const [ts, val] of s.values) {
         const ms = ts * 1000;
@@ -61,6 +59,13 @@ function mergeRangeSeries(
         row[key] = Number.isFinite(num) ? Math.round(num * 1000) / 1000 : null;
         byTs.set(ms, row);
       }
+    }
+  }
+  // Insert an explicit break when every series is missing for a step.
+  const times = [...byTs.keys()].sort((a, b) => a - b);
+  for (let i = 1; i < times.length; i++) {
+    for (let ts = times[i - 1] + 15000; ts < times[i]; ts += 15000) {
+      byTs.set(ts, { ts, time: formatTimeShort(new Date(ts).toISOString()) });
     }
   }
   return Array.from(byTs.values()).sort(
@@ -176,7 +181,7 @@ export function ConsoleLivePage() {
   });
 
   const health = healthQuery.data;
-  const m = metricsQuery.data;
+  const m = promAvailable && !metricsQuery.isError ? metricsQuery.data : undefined;
 
   const throughputData = m
     ? mergeRangeSeries([
@@ -301,7 +306,7 @@ export function ConsoleLivePage() {
                   <td>{health.apiReady.detail}</td>
                 </tr>
                 <tr>
-                  <td style={{ fontWeight: 600 }}>Worker Process</td>
+                  <td style={{ fontWeight: 600 }}>Worker Metrics Endpoint</td>
                   <td className="mono">127.0.0.1:3101</td>
                   <td>
                     <ServiceStateBadge state={health.workerProcess.state} />
@@ -309,7 +314,7 @@ export function ConsoleLivePage() {
                   <td>{health.workerProcess.detail}</td>
                 </tr>
                 <tr>
-                  <td style={{ fontWeight: 600 }}>Outbox Publisher Process</td>
+                  <td style={{ fontWeight: 600 }}>Publisher Metrics Endpoint</td>
                   <td className="mono">127.0.0.1:3102</td>
                   <td>
                     <ServiceStateBadge state={health.publisherProcess.state} />
@@ -317,7 +322,7 @@ export function ConsoleLivePage() {
                   <td>{health.publisherProcess.detail}</td>
                 </tr>
                 <tr>
-                  <td style={{ fontWeight: 600 }}>RabbitMQ Management &amp; Queue</td>
+                  <td style={{ fontWeight: 600 }}>RabbitMQ Management HTTP</td>
                   <td className="mono">127.0.0.1:55673</td>
                   <td>
                     <ServiceStateBadge
@@ -376,13 +381,18 @@ export function ConsoleLivePage() {
         </div>
       ) : (
         <>
+          {metricsQuery.isError && (
+            <div className="notice notice-warn" role="alert">
+              Metrics unavailable: a Prometheus query failed. Last samples hidden.
+            </div>
+          )}
           <div className="notice">
             <strong>Observation window:</strong> Instant counters reflect events
             since each process last started (reset on container restart); range
-            charts show the trailing 15 minutes at 15s steps using 1-minute{" "}
+            charts show 15 minutes at 15s steps. Gauges are snapshots. Rates and histogram estimates use 1-minute{" "}
             <span className="mono">rate(...[1m])</span>. Sampled at{" "}
             <span className="mono">
-              {m ? formatTimestamp(m.sampledAt) : "loading..."}
+              {m ? formatTimestamp(m.sampledAt) : metricsQuery.isError ? "unavailable" : "loading..."}
             </span>
             . Missing series before the first event are displayed as{" "}
             <span className="mono">No data</span>.
@@ -415,7 +425,7 @@ export function ConsoleLivePage() {
             </div>
 
             <div className="stat-card">
-              <div className="stat-label">Finalized Payments (Process)</div>
+              <div className="stat-label">Confirmed Payments (Process)</div>
               <div className="stat-value">
                 {m?.confirmedTotal.present
                   ? (m.confirmedTotal.value?.toLocaleString("en-US") ?? "—")
@@ -593,7 +603,7 @@ export function ConsoleLivePage() {
                       <td className="mono">swiftcart_event_loop_utilization</td>
                       <td>api</td>
                       <td className="num mono">
-                        {m?.apiElu.present ? m.apiElu.value : "No data"}
+                        {m?.apiElu.present ? m.apiElu.value?.toFixed(3) ?? "—" : "No data"}
                       </td>
                     </tr>
                     <tr>
