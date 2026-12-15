@@ -18,10 +18,11 @@ async function product(stock: number) {
 }
 test("a busy SKU keeps the right user, request, quantity, price and reservation for each order", async () => {
   const id = await product(1000);
+  const runId = randomUUID();
   const requests = Array.from({ length: 80 }, (_, i) => ({
     user: 2 + (i % 8),
     qty: 1 + (i % 3),
-    key: "shared-" + Math.floor(i / 8),
+    key: runId + "-shared-" + Math.floor(i / 8),
     request: randomUUID(),
   }));
   const results = await Promise.all(
