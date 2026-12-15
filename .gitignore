@@ -10,3 +10,6 @@ coverage/
 *.pem
 *.key
 .DS_Store
+playwright-report/
+test-results/
+.vite/
