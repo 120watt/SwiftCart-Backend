@@ -2,11 +2,9 @@
 
 Swift Cart is a local flash-sale checkout backend. Many customers can try to buy the same final unit. A successful checkout response identifies a recoverable order, and the customer can retry the same key after a lost response. Payment is simulated and can complete after acknowledgement.
 
-In the [contention suite](benchmarks/results/tests.txt), each of three 1,000-attempt trials with 100 units ended with 100 confirmations, 900 stock rejections, zero available units and no missing accepted IDs. The suite uses ten waves of 100 calls. [HTTP load tests](docs/performance-report.md) measure concurrency and latency separately.
+**Measured on one laptop.** In matched 30-second Linux loopback trials with 1,000 k6 virtual users, accepted throughput rose from 152.9 to 1,112.2 orders/s and accepted p95 fell from 6,672 to 1,050 ms. The optimized run confirmed all 34,463 orders. [Compare the exact settings and raw runs](docs/checkout-performance.md).
 
-On a single Windows host with Docker Desktop, the [revised checkout](docs/performance-report.md#revised-checkout) had a median accepted p95 of **171 ms** across three five-second, 10-VU runs. The separate 250-VU stage reached **1,978 ms** at p95. Faster acceptance shifted work into the queue. Increasing worker prefetch reduced the backlog in [a separate experiment](docs/performance-report.md#worker-tuning).
-
-![One local capacity sweep for each checkout implementation](benchmarks/results/capacity.svg)
+Node.js and TypeScript serve the Express API. PostgreSQL owns the durable ledger, Redis runs Lua admission checks, and RabbitMQ carries work to the payment worker. Prometheus collects service metrics for [Grafana](observability/README.md). See the [test results and limits](#checkout-measurements).
 
 ## Architecture
 
@@ -50,6 +48,7 @@ sequenceDiagram
     end
 ```
 
+- **Busy products share transactions.** Requests waiting for the same product and price can commit together. Each purchase keeps its own order ID, hold and outbox event. The API waits for commit before returning 202.
 - **PostgreSQL decides the sale.** An update locks the stock row and checks available units. An account and idempotency key identify at most one order. Prices use integer paise.
 - **Redis accelerates admission and product reads.** Explicit deadlines recover abandoned precommit holds. Payment failure or cancellation releases stock inside a database transaction.
 - **Delivery is at least once.** The outbox and publisher confirmations close a failure window between committing an order and sending work. Consumers recheck state under a lock. A bounded retry chain sends exhausted deliveries to a dead-letter queue.
@@ -119,29 +118,42 @@ Idempotency-Key: example-purchase-1
 
 Expect HTTP 202 with `id`, `status` and `replayed`. Read `GET /api/v1/orders/{id}` with the same token. Send the same key and body to retrieve the purchase again. Changing the quantity under that key returns 409. A [PowerShell walkthrough](docs/interview-preparation.md) shows the entire flow without exposing credentials.
 
-## Reproduce the experiments
+## Checkout measurements
 
-Stop any standalone API, publisher and worker first. If using the app profile, run `docker compose --profile app stop api publisher worker`. Stop the [monitoring profile](observability/README.md) before benchmarking. Keep the three data services running. Use the large seed for the comparison below.
+These are individual local runs on Windows 11 with Docker Desktop, a Ryzen AI 9 HX 370 and 24 GB RAM. Linux k6 shares the API network namespace. Each virtual user repeatedly buys one unit of the same product with a fresh key. Payment is simulated. The generator and services compete for host resources.
+
+| Configured VUs | Duration | Batch limit | Accepted and confirmed | Unexpected | Accepted/s | Accepted p95 |
+|---:|---:|---:|---:|---:|---:|---:|
+| [1,000](benchmarks/results/stress-1797299431174/vu-1000.run.json) | 120 s | 32 | 142,377 | 0 | 1,180.8 | 1.01 s |
+| [1,000 repeat](benchmarks/results/stress-1797312651464/vu-1000.run.json) | 120 s | 32 | 137,354 | 0 | 1,138.1 | 1.10 s |
+| [2,000](benchmarks/results/stress-1797301525653/vu-2000.run.json) | 30 s | 32 | 35,120 | 0 | 1114.3 | 2.11 s |
+| [5,000](benchmarks/results/stress-1797301795737/vu-5000.run.json) | 30 s | 32 | 39,564 | 0 | 1195.0 | 6.91 s |
+| [10,000](benchmarks/results/stress-1797301901298/vu-10000.run.json) | 30 s | 32 | 33,503 | 20,691 | 956.5 | 12.00 s |
+| [10,000](benchmarks/results/stress-1797302352388/vu-10000.run.json) | 30 s | 128 | 54,892 | 41 | 1,654.3 | 23.26 s |
+| [10,000 repeat](benchmarks/results/stress-1797312505330/vu-10000.run.json) | 30 s | 128 | 44,447 | 1,824 | 1,327.1 | 25.17 s |
+| [10,000 larger queue](benchmarks/results/stress-1797312585546/vu-10000.run.json) | 30 s | 128 | 57,162 | 0 | 1,652.3 | 28.10 s |
+
+The first batch-128 run passed with 41 dial timeouts. An instrumented repeat failed. Raising the temporary container's listener ceiling and requested backlog to 16,384 eliminated measured overflows in the final trial. **Zero errors still came with a 33.47 s accepted p99** and 12.28 seconds of drain. Confirmed throughput including drain was 1,127.1/s. The final run reached 9,360 in-flight API requests and 9,999 distinct purchasing accounts. Increasing the batch size improved acceptance under pressure at a substantial tail-latency cost. [Full ledger](benchmarks/results/stress-ledger.md) · [Diagnostics and reproduction](docs/checkout-performance.md) · [Original experiments](docs/performance-report.md)
+
+### Reproduce a run
+
+Use a large seeded local store and the dependencies above. Stop the application profile and Prometheus first, leaving PostgreSQL, Redis and RabbitMQ running. The runner starts temporary application containers. All stress tests append synthetic data. Start small.
 
 ```sh
 npm run build
-npm run bench -- smoke
-npm run bench -- normal
-npm run bench -- compare
-npm run bench -- verify
-npm run bench -- tune
-npm run bench -- capacity
-npm run bench -- soak
-npm run report
-npm run reconcile
-node --import tsx scripts/plans.ts
+docker compose --profile app build api
+docker pull grafana/k6:2.4.0
+node scripts/bench.mjs stress direct 8192 100 30 96 32 32
+node scripts/bench.mjs stress direct 8192 1000 120 96 32 32
+node scripts/bench.mjs stress direct 16384 10000 30 96 32 128
+node scripts/stress-report.mjs
 ```
 
-The [runner](scripts/bench.mjs) starts its own local processes, creates a fresh product per trial and saves time-stamped groups in [benchmarks/results](benchmarks/results). The [k6 script](benchmarks/scripts/load.js) only targets loopback. Start small. The capacity suite reaches 250 VUs. The soak lasts two minutes. Read the [method](docs/benchmark-method.md) and [performance report](docs/performance-report.md) before interpreting the [generated tables](benchmarks/results/summary.md). The committed baseline and revised results identify their exact source revisions.
+The arguments after `direct` are backlog, VUs, seconds, worker prefetch, pool limit per service and batch limit. Treat these as test configurations. The default batch limit is 32. Keep the total PostgreSQL connection budget within server capacity. The [read-only audit](scripts/audit-checkout.sql) checks inventory, reservations, payments, duplicates and unpublished events.
 
 ## Limits and shutdown
 
-The mock provider, local HTTP, in-memory per-process rate limiting and single-node services are for development. Redis snapshots can temporarily understate stock. Broker downtime can extend pending time even when the API is ready. Reconciliation reports unexpected durable data differences for human review. No result establishes 10,000 concurrent checkouts, a universal latency target or a reduction in main-thread blocking.
+The mock provider, local HTTP, in-memory per-process rate limiting and single-node services are for development. Redis snapshots can temporarily understate stock. Broker downtime can extend pending time even when the API is ready. Reconciliation reports unexpected durable data differences for human review. Configured VUs differ from simultaneous API requests. Production capacity and latency under distributed traffic remain untested.
 
 Stop host processes with Ctrl+C. Use `docker compose --profile app stop` to stop this project's containers while keeping data. If monitoring is enabled, use `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile app stop`.
 

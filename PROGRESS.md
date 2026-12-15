@@ -1,5 +1,15 @@
 # Swift Cart progress checkpoint
 
+## Capacity work · 15 December 2026
+
+Local branch `perf/checkout-capacity` builds on merged PR #1. The historical batch-128 checkpoint is `b40c5f8`. The final tested code is `bc412ba`. [Report and commands](docs/checkout-performance.md) · [27 measured trials and two incomplete runs](benchmarks/results/stress-ledger.md).
+
+- Concurrent Windows dials failed before HTTP. PostgreSQL pool waits on one stock row caused a separate failure. Grouped debits, atomic confirmations and worker tuning raised matched 1,000-VU acceptance from 152.9 to 1,112.2/s. Accepted p95 fell from 6,672 to 1,050 ms.
+- The 120-second repeat confirmed 137,354 orders at zero unexpected failures. The final 10,000-VU configuration used Linux loopback, 30 s, backlog and container ceiling 16,384, prefetch 96, pool 32, batch 128. All 57,162 orders confirmed. Accepted p95 was 28.10 s with 12.28 s of drain. Tail latency and worker lag remain open.
+- All 29 tests passed. The [read-only audit](benchmarks/results/audit-after-validation.json) found no violations across 910,019 orders. Next, review CI and the performance trade-offs before any merge. Preserve the original measurements and use new trial IDs.
+
+## Archived pre-merge notes
+
 Updated 15 December 2026, India time. The project started from an [empty repository](docs/initial-audit.md). The owner authorized the audit alone on main. All implementation work belongs to `engineering/swiftcart-benchmark-v2` pending review. No merge is authorized. The earlier interruption checkpoint is preserved in commit `680cd51`.
 
 ## Completed and verified

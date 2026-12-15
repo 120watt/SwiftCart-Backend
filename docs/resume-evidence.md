@@ -1,5 +1,15 @@
 # Resume evidence
 
+## Verified checkout capacity
+
+- Improved accepted checkout throughput **7.27×** and cut p95 by **84.26%** in paired 30-second, 1,000-VU Linux loopback tests using PostgreSQL batching and worker tuning.
+- Sustained **1,000 k6 VUs for 120 seconds** on one laptop with 142,377 confirmed mock-payment orders and zero unexpected errors in the [original sustained trial](../benchmarks/results/stress-1797299431174/vu-1000.run.json).
+- Validated 57,162 unique orders and payments with zero unexpected failures in a [30-second local stress test](../benchmarks/results/stress-1797312585546/vu-10000.run.json) at **10,000 configured VUs**, with accepted checkout p95 of 28.10 seconds.
+
+[Methods, failed trials and trade-offs](checkout-performance.md) · [Ledger](../benchmarks/results/stress-ledger.md)
+
+## Earlier work
+
 Swift Cart is an AI-assisted project for review and hands-on practice. Use only bullets you can explain and whose work you have personally reviewed or reproduced. Attribute assistance honestly. The [audit](initial-audit.md) records what existed at intake.
 
 ## Four candidate bullets
