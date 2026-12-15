@@ -1,0 +1,88 @@
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+time="2026-12-15T02:39:52Z" level=warning msg="Request Failed" error="Post \"http://127.0.0.1:3100/api/v1/checkout\": dial: i/o timeout"
+
+
+  █ THRESHOLDS 
+
+    accepted
+    ✓ 'count>0' count=54892
+
+    unexpected_rate
+    ✓ 'rate<0.01' rate=0.07%
+
+    workload_requests
+    ✓ 'count>0' count=54933
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    accepted.......................: 54892 1654.269595/s
+    accepted_ms....................: avg=5.02s min=365.08ms p(50)=2.82s p(90)=12.75s p(95)=23.26s p(99)=30.98s max=31.18s
+    checkout_attempts..............: 54933 1655.505204/s
+    checkout_wall_ms...............: avg=5.65s min=414ms    p(50)=2.83s p(90)=17.23s p(95)=30.4s  p(99)=32.24s max=32.54s
+    other_transport_errors.........: 41    1.235609/s
+    stock_rejected.................: 0     0/s
+    timed_connects.................: 9959  300.132458/s
+    unexpected.....................: 41    1.235609/s
+    unexpected_rate................: 0.07% 41 out of 54933
+    workload_ms....................: avg=5.01s min=0s       p(50)=2.82s p(90)=12.75s p(95)=23.25s p(99)=30.98s max=31.18s
+    workload_requests..............: 54933 1655.505204/s
+
+    HTTP
+    http_req_duration..............: avg=5.01s min=0s       p(50)=2.82s p(90)=12.75s p(95)=23.25s p(99)=30.98s max=31.18s
+      { expected_response:true }...: avg=5.02s min=895.48µs p(50)=2.82s p(90)=12.75s p(95)=23.26s p(99)=30.98s max=31.18s
+    http_req_failed................: 0.07% 41 out of 54934
+    http_reqs......................: 54934 1655.53534/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.67s min=414.41ms p(50)=2.83s p(90)=17.51s p(95)=30.41s p(99)=32.29s max=32.67s
+    iterations.....................: 54933 1655.505204/s
+    vus............................: 103   min=103         max=10000
+    vus_max........................: 10000 min=10000       max=10000
+
+    NETWORK
+    data_received..................: 56 MB 1.7 MB/s
+    data_sent......................: 24 MB 736 kB/s
+
+
+
