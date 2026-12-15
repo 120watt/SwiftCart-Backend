@@ -155,7 +155,7 @@ function runs() {
       backlog,
       concurrency,
       seconds,
-      prefetch = "8",
+      prefetch = "64",
       size = "16",
       batch = "32",
     ] = process.argv.slice(3);

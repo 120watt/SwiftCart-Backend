@@ -49,7 +49,7 @@ export const config = {
   processing: z.enum(["async", "sync"]).parse(env.PROCESSING ?? "async"),
   reservationMs: num("RESERVATION_MS", 15000, 1, 300000),
   batchSize: num("CHECKOUT_BATCH_SIZE", 32, 1, 128),
-  prefetch: num("PREFETCH", 8, 1, 256),
+  prefetch: num("PREFETCH", 64, 1, 256),
   paymentMs: num("PAYMENT_MS", 30, 0),
   failureRate: rate("FAILURE_RATE"),
   transientRate: rate("TRANSIENT_RATE"),
