@@ -131,7 +131,8 @@ table(
     u,
     n((100 * u) / t, 3),
     refused,
-    m.unexpected_http?.count ?? (u === refused ? 0 : "—"),
+    m.unexpected_http?.count ??
+      (u === refused + (m.other_transport_errors?.count ?? 0) ? 0 : "—"),
     m.other_transport_errors?.count ?? (u === refused || env.runtime ? 0 : "—"),
     r.ok ? "pass" : "FAIL",
     "[k6](" +

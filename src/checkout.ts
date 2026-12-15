@@ -7,6 +7,7 @@ import {
   HttpError,
   logger,
   checkouts,
+  checkoutStage,
   reservations,
   redis,
 } from "./infra.js";
@@ -100,9 +101,14 @@ async function accept(
   const useRedis = config.admission === "redis";
   const priorSql =
     "SELECT id,status,product_id,quantity,unit_price FROM orders WHERE user_id=$1 AND idempotency_key=$2";
+  const endLookup = checkoutStage.startTimer({ stage: "lookup" });
   const prior = (await pool.query<Prior>(priorSql, [user, key])).rows[0];
+  endLookup();
   if (prior) return replay(prior, product, qty, price);
-  if (useRedis && !(await reserve(product, id, qty))) {
+  const endReserve = checkoutStage.startTimer({ stage: "admission" });
+  const admitted = !useRedis || (await reserve(product, id, qty));
+  endReserve();
+  if (!admitted) {
     checkouts.inc({ result: "stock_rejected" });
     throw new HttpError(409, "OUT_OF_STOCK");
   }

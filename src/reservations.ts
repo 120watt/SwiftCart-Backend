@@ -44,6 +44,11 @@ redis.call('HINCRBY',state,'held',qty)
 redis.call('ZADD',deadlines,now+ttl,id)
 return 1
 `;
+// ioredis uses EVALSHA on a warm connection and reloads after NOSCRIPT.
+redis.defineCommand("inventoryChange", { numberOfKeys: 3, lua: script });
+const inventoryRedis = redis as typeof redis & {
+  inventoryChange(...args: (number | string)[]): Promise<number>;
+};
 type Snapshot = { available: number; revision: string };
 async function change(
   product: number,
@@ -54,9 +59,7 @@ async function change(
 ) {
   try {
     return Number(
-      await redis.eval(
-        script,
-        3,
+      await inventoryRedis.inventoryChange(
         "stock:" + product,
         "expires:" + product,
         "product:" + product,
@@ -88,10 +91,23 @@ export async function syncStock(
   if (!row) throw new HttpError(404, "PRODUCT_NOT_FOUND");
   return change(product, "sync", id, row.available, row.revision);
 }
+// Share a cold projection refresh only. Every hold still passes through Lua.
+const refreshing = new Map<number, Promise<number>>();
+async function refresh(product: number) {
+  const inflight = refreshing.get(product);
+  if (inflight) return inflight;
+  const task = syncStock(product);
+  refreshing.set(product, task);
+  try {
+    return await task;
+  } finally {
+    refreshing.delete(product);
+  }
+}
 export async function reserve(product: number, id: string, quantity: number) {
   let result = await change(product, "reserve", id, quantity);
   if (result === -1) {
-    await syncStock(product);
+    await refresh(product);
     result = await change(product, "reserve", id, quantity);
   }
   if (result === -2) throw new HttpError(400, "INVALID_QUANTITY");

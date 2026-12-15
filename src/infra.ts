@@ -152,6 +152,8 @@ function histogram(name: string, ...labelNames: string[]) {
     registers,
   });
 }
+export const checkoutStage = histogram("checkout_stage", "stage");
+export const checkoutErrors = counter("checkout_failures", "reason");
 export const checkoutBatches = counter("checkout_batches", "result");
 export const poolTimeouts = counter("pg_timeouts");
 export const cacheReads = counter("cache", "result"),

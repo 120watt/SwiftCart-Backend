@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, createSecretKey } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Router, type RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { config, HttpError, pool } from "../infra.js";
 
+// Parse the HMAC key once. Each request still verifies the signature and expiry.
+const jwtKey = createSecretKey(Buffer.from(config.jwtSecret));
 const credentials = z.strictObject({
   email: z.string().trim().max(254).toLowerCase().pipe(z.email()),
   // bcrypt compares only the first 72 bytes, including multi-byte characters.
@@ -66,7 +68,7 @@ export const authenticate: RequestHandler = (req, res, next) => {
   if (!token) throw new HttpError(401, "UNAUTHORIZED");
   try {
     const claims = identity.parse(
-      jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] }),
+      jwt.verify(token, jwtKey, { algorithms: ["HS256"] }),
     );
     res.locals.userId = claims.sub;
     res.locals.role = claims.role;

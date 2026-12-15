@@ -3,6 +3,7 @@ import {
   transaction,
   HttpError,
   checkoutBatches,
+  checkoutStage,
   logger,
 } from "./infra.js";
 import { syncStock } from "./reservations.js";
@@ -16,6 +17,7 @@ type Intent = {
 };
 type Job = {
   input: Intent;
+  entered: number;
   deadline: number;
   resolve: (id: number | undefined) => void;
   reject: (reason: unknown) => void;
@@ -36,6 +38,7 @@ export function enqueue(
       input,
       resolve,
       reject,
+      entered: performance.now(),
       deadline: performance.now() + Math.min(5000, config.reservationMs),
     };
     const queue = queues.get(scope);
@@ -66,6 +69,11 @@ async function flush(
     });
     if (!batch.length) continue;
     try {
+      checkoutStage.observe(
+        { stage: "oldest_wait" },
+        (now - batch[0].entered) / 1000,
+      );
+      const endWrite = checkoutStage.startTimer({ stage: "commit" });
       const input = batch.map((j) => j.input);
       const rows = await transaction(async (db) => {
         // Join by the durable key, never by INSERT return order. A partial match
@@ -115,6 +123,7 @@ async function flush(
           throw new Split();
         return rows;
       });
+      endWrite();
       checkoutBatches.inc({ result: "committed" });
       // Remove all holds together so the new stock does not double-count this batch.
       await syncStock(

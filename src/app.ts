@@ -11,11 +11,26 @@ import {
   metrics,
   metricsMiddleware,
   poolTimeouts,
+  checkoutErrors,
   ready,
 } from "./infra.js";
 
-const errors: ErrorRequestHandler = (error, _req, res, next) => {
+const errors: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
+  if (req.route?.path === "/checkout") {
+    const code = error instanceof HttpError ? error.code : "";
+    checkoutErrors.inc({
+      reason: [
+        "CHECKOUT_BUSY",
+        "RESERVATION_UNAVAILABLE",
+        "OUT_OF_STOCK",
+        "PRICE_CHANGED",
+        "IDEMPOTENCY_CONFLICT",
+      ].includes(code)
+        ? code
+        : "OTHER",
+    });
+  }
   if (error instanceof HttpError) {
     res.status(error.status).json({ error: error.code });
   } else if (

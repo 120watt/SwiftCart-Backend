@@ -86,6 +86,19 @@ async function sample() {
     api: service(api),
     worker: service(worker),
     publisher: service(publisher),
+    diagnostics: Object.fromEntries(
+      api
+        .split("\n")
+        .filter((l) =>
+          /^swiftcart_(checkout_stage_seconds_(sum|count)|checkout_failures_total|http_total\{route="\/checkout")/.test(
+            l,
+          ),
+        )
+        .map((l) => {
+          const [k, v] = l.split(" ");
+          return [k, Number(v)];
+        }),
+    ),
     batches: prom(api, 'swiftcart_checkout_batches_total{result="committed"}'),
     splits: prom(api, 'swiftcart_checkout_batches_total{result="split"}'),
     peak: prom(api, "swiftcart_peak_inflight"),
@@ -125,7 +138,7 @@ async function balance(product, asyncMode) {
  count(*)::int AS recorded,count(DISTINCT (o.user_id,o.idempotency_key))::int AS keys,
  count(*) FILTER(WHERE o.status='CONFIRMED')::int confirmed,
  count(*) FILTER(WHERE r.status='HELD' OR r.status IS NULL)::int held,
- count(p.order_id)::int AS payments,
+ count(distinct o.user_id)::int AS buyers, count(p.order_id)::int AS payments,
  count(*) FILTER (WHERE r.status IS DISTINCT FROM 'CONSUMED' OR p.outcome IS DISTINCT FROM 'CONFIRMED' OR (e.published_at IS NULL AND $2::boolean) OR x.order_id IS NULL)::int AS anomalies,
  percentile_cont(ARRAY[.5,.9,.95,.99]) WITHIN GROUP (ORDER BY extract(epoch FROM o.completed_at-o.created_at)*1000) AS completion_ms,
  avg(extract(epoch FROM o.completed_at-o.created_at)*1000)::float AS mean_ms,
@@ -359,6 +372,14 @@ async function run([label, scenario, overrides, vus, duration], environment) {
         throw new Error("Warmup failed. See " + logs + "-warm.txt");
       await drain(warmProduct);
     }
+    const tcp = () =>
+      apiContainer
+        ? command("docker", "exec", apiContainer, "cat", "/proc/net/netstat")
+            .split("\n")
+            .filter((x) => x.startsWith("TcpExt:"))
+            .map((x) => x.split(" "))
+        : null;
+    const beforeTcp = tcp();
     const readsBefore = await readCalls();
     const samples = [await sample()];
     const timer = setInterval(() => {
@@ -386,6 +407,15 @@ async function run([label, scenario, overrides, vus, duration], environment) {
         ? await redis.hmget("stock:" + id, "stock", "held", "rev")
         : undefined;
     const db = await balance(id, options.PROCESSING === "async");
+    const afterTcp = tcp();
+    const network = beforeTcp
+      ? Object.fromEntries(
+          ["ListenOverflows", "ListenDrops", "TCPReqQFullDrop"].map((k) => {
+            const i = beforeTcp[0].indexOf(k);
+            return [k, Number(afterTcp[1][i]) - Number(beforeTcp[1][i])];
+          }),
+        )
+      : null;
     const productQueries = (await readCalls()) - readsBefore;
     const m = read(prefix + ".k6.json").metrics;
     const count = m.accepted?.count ?? 0;
@@ -415,6 +445,7 @@ async function run([label, scenario, overrides, vus, duration], environment) {
       start,
       stop,
       drainMs,
+      network,
       readyEnd,
       stockCache,
       productQueries,
