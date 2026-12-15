@@ -168,7 +168,7 @@ function runs() {
     );
   if (suite === "capacity")
     return [
-      ...[10, 50, 100, 250].map((v) => ["vu-" + v, "checkout", {}, v, "8s"]),
+      ...[500].map((v) => ["vu-" + v, "checkout", {}, v, "8s"]),
       ["arrival", "arrival", {}, 30, "15s"],
     ];
   return [
@@ -344,7 +344,7 @@ try {
   console.log(folder);
   const customers = (
     await pool.query(
-      "SELECT id FROM users WHERE role='customer' AND email LIKE 'user%@example.test' ORDER BY id LIMIT 250",
+      "SELECT id FROM users WHERE role='customer' AND email LIKE 'user%@example.test' ORDER BY id LIMIT 1000",
     )
   ).rows;
   const tokens = customers.map(({ id }) =>
