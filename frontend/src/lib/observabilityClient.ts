@@ -79,18 +79,24 @@ export interface SystemHealthSnapshot {
   };
 }
 
+async function fetchJsonSafe<T>(url: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) throw new Error(`PROM_HTTP_${res.status}`);
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error("PROM_NON_JSON_RESPONSE");
+  }
+}
+
 export async function promInstantQuery(
   query: string,
 ): Promise<PromInstantSample[]> {
-  const res = await fetch(
-    `/prom/api/v1/query?query=${encodeURIComponent(query)}`,
-    { signal: AbortSignal.timeout(4000) },
-  );
-  if (!res.ok) throw new Error(`PROM_HTTP_${res.status}`);
-  const json = (await res.json()) as {
+  const json = await fetchJsonSafe<{
     status: string;
     data?: { result?: PromInstantSample[] };
-  };
+  }>(`/prom/api/v1/query?query=${encodeURIComponent(query)}`);
   if (json.status !== "success") throw new Error("PROM_QUERY_FAILED");
   return json.data?.result ?? [];
 }
@@ -108,27 +114,19 @@ export async function promRangeQuery(
     end: String(end),
     step: String(stepSeconds),
   });
-  const res = await fetch(`/prom/api/v1/query_range?${params.toString()}`, {
-    signal: AbortSignal.timeout(4000),
-  });
-  if (!res.ok) throw new Error(`PROM_HTTP_${res.status}`);
-  const json = (await res.json()) as {
+  const json = await fetchJsonSafe<{
     status: string;
     data?: { result?: PromRangeSeries[] };
-  };
+  }>(`/prom/api/v1/query_range?${params.toString()}`);
   if (json.status !== "success") throw new Error("PROM_RANGE_FAILED");
   return json.data?.result ?? [];
 }
 
 export async function promTargets(): Promise<PromTarget[]> {
-  const res = await fetch("/prom/api/v1/targets?state=active", {
-    signal: AbortSignal.timeout(4000),
-  });
-  if (!res.ok) throw new Error(`PROM_HTTP_${res.status}`);
-  const json = (await res.json()) as {
+  const json = await fetchJsonSafe<{
     status: string;
     data?: { activeTargets?: PromTarget[] };
-  };
+  }>("/prom/api/v1/targets?state=active");
   if (json.status !== "success") throw new Error("PROM_TARGETS_FAILED");
   return json.data?.activeTargets ?? [];
 }
@@ -162,6 +160,12 @@ function classifyTarget(
     };
   }
   if (!target) {
+    if (processProbe?.status === "unavailable") {
+      return {
+        state: "unavailable",
+        detail: processProbe.detail ?? "Metrics port unreachable",
+      };
+    }
     return { state: "unknown", detail: "Target not registered in Prometheus" };
   }
   if (target.health !== "up") {
@@ -217,23 +221,36 @@ export async function fetchSystemHealth(): Promise<SystemHealthSnapshot> {
           detail: "API /health unreachable on 127.0.0.1:3100",
         };
 
-  let apiReady: SystemHealthSnapshot["apiReady"];
-  if (readyRes.status === "fulfilled") {
-    apiReady = {
-      state: readyRes.value.data.ready ? "healthy" : "unavailable",
-      ready: readyRes.value.data.ready,
-      latencyMs: readyRes.value.durationMs,
-      detail: readyRes.value.data.ready
-        ? `PostgreSQL & Redis admission ready (${readyRes.value.durationMs} ms); does not verify RabbitMQ/worker`
-        : "API reported ready=false (PostgreSQL or Redis unavailable)",
-    };
-  } else {
-    apiReady = {
-      state: "unavailable",
-      ready: null,
-      detail: "API /ready failed or returned 503",
-    };
-  }
+  const apiReady: SystemHealthSnapshot["apiReady"] =
+    readyRes.status === "fulfilled"
+      ? {
+          state: readyRes.value.data.ready ? "healthy" : "unavailable",
+          ready: readyRes.value.data.ready,
+          latencyMs: readyRes.value.durationMs,
+          detail: readyRes.value.data.ready
+            ? `PostgreSQL & Redis admission ready (${readyRes.value.durationMs} ms); does not verify RabbitMQ/worker`
+            : "API reported ready=false (PostgreSQL or Redis unavailable)",
+        }
+      : readyRes.reason &&
+          typeof readyRes.reason === "object" &&
+          "status" in readyRes.reason &&
+          (readyRes.reason as { status: number }).status === 503
+        ? {
+            state: "unavailable",
+            ready: false,
+            detail: "API /ready returned HTTP 503 (PostgreSQL or Redis unavailable)",
+          }
+        : apiHttp.state === "unavailable"
+          ? {
+              state: "unknown",
+              ready: null,
+              detail: "Cannot probe /ready while API HTTP is unreachable",
+            }
+          : {
+              state: "unavailable",
+              ready: null,
+              detail: "API /ready returned an invalid or non-JSON response",
+            };
 
   const promUp = targetsRes.status === "fulfilled";
   const targets = promUp ? targetsRes.value : [];

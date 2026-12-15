@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Play, Square, UserPlus, Users } from "lucide-react";
@@ -84,10 +84,19 @@ export function LabConcurrencyPage() {
   const [runError, setRunError] = useState<unknown>(null);
   const [result, setResult] = useState<BurstResult | null>(null);
   const abortRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current = true;
+    };
+  }, []);
 
   const productsQuery = useQuery({
     queryKey: ["lab-products"],
-    queryFn: () => api.listProducts({ page: 1, limit: 10 }),
+    queryFn: () => api.listProducts({ page: 1, limit: 20 }),
   });
 
   const selectedProductQuery = useQuery({
@@ -259,45 +268,65 @@ export function LabConcurrencyPage() {
       setResult(initialResult);
       setRunning(false);
 
-      // Poll accepted orders until terminal or timeout (15s) using owning token.
-      if (acceptedRows.length > 0) {
+      // Poll accepted orders efficiently via GET /api/v1/orders (1 call per account
+      // instead of N individual /orders/:id calls) to stay well below the 600/min API limit.
+      if (acceptedRows.length > 0 && mountedRef.current) {
         setPollingFinal(true);
         const tokenByAcct = new Map(accounts.map((a) => [a.id, a.token]));
         const latestStatus = new Map<number, OrderStatus>();
+        const accountsWithPending = new Set<number>();
         for (const r of acceptedRows) {
           if (r.orderId && r.initialStatus) {
             latestStatus.set(r.orderId, r.initialStatus);
+            if (r.initialStatus === "PENDING" || r.initialStatus === "PROCESSING") {
+              accountsWithPending.add(r.accountId);
+            }
           }
         }
 
         const deadline = Date.now() + 15_000;
-        while (Date.now() < deadline && !abortRef.current) {
-          const pendingIds = acceptedRows
-            .filter((r) => {
-              const st = latestStatus.get(r.orderId!);
-              return st === "PENDING" || st === "PROCESSING";
-            })
-            .map((r) => ({ orderId: r.orderId!, accountId: r.accountId }));
+        while (
+          Date.now() < deadline &&
+          !abortRef.current &&
+          mountedRef.current
+        ) {
+          const activeAccounts = Array.from(accountsWithPending).filter(
+            (acctId) =>
+              acceptedRows.some(
+                (r) =>
+                  r.accountId === acctId &&
+                  (latestStatus.get(r.orderId!) === "PENDING" ||
+                    latestStatus.get(r.orderId!) === "PROCESSING"),
+              ),
+          );
 
-          if (pendingIds.length === 0) break;
+          if (activeAccounts.length === 0) break;
 
           await Promise.all(
-            pendingIds.map(async ({ orderId, accountId }) => {
-              const token = tokenByAcct.get(accountId);
+            activeAccounts.map(async (acctId) => {
+              const token = tokenByAcct.get(acctId);
               if (!token) return;
               try {
-                const ord = await api.getOrder(orderId, {
-                  token,
-                  source: "lab",
-                  skipInspector: true,
+                const res = await fetch("/api/v1/orders?page=1&limit=100", {
+                  headers: { Authorization: `Bearer ${token}` },
+                  signal: AbortSignal.timeout(4000),
                 });
-                latestStatus.set(orderId, ord.data.status);
+                if (!res.ok) return;
+                const page = (await res.json()) as {
+                  items?: Array<{ id: number; status: OrderStatus }>;
+                };
+                for (const item of page.items ?? []) {
+                  if (latestStatus.has(item.id)) {
+                    latestStatus.set(item.id, item.status);
+                  }
+                }
               } catch {
                 // Ignore transient read failure while polling.
               }
             }),
           );
 
+          if (!mountedRef.current) break;
           setResult((prev) =>
             prev
               ? {
@@ -316,28 +345,35 @@ export function LabConcurrencyPage() {
             return st === "PENDING" || st === "PROCESSING";
           });
           if (!stillActive) break;
-          await new Promise((res) => setTimeout(res, 400));
+          await new Promise((res) => setTimeout(res, 600));
         }
-        setPollingFinal(false);
+        if (mountedRef.current) setPollingFinal(false);
       }
 
       // Read post-burst product snapshot (note: Redis cache TTL is 5s if unchanged).
-      try {
-        const afterSnap = await api.getProduct(freshProduct.id, "lab");
-        setResult((prev) =>
-          prev ? { ...prev, snapshotAfter: afterSnap.data.available } : prev,
-        );
-      } catch {
-        // Leave null if unavailable.
-      }
+      if (mountedRef.current) {
+        try {
+          const afterSnap = await api.getProduct(freshProduct.id, "lab");
+          if (mountedRef.current) {
+            setResult((prev) =>
+              prev ? { ...prev, snapshotAfter: afterSnap.data.available } : prev,
+            );
+          }
+        } catch {
+          // Leave null if unavailable.
+        }
 
-      void queryClient.invalidateQueries({ queryKey: ["products"] });
-      void queryClient.invalidateQueries({ queryKey: ["product", productId] });
-      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+        void queryClient.invalidateQueries({ queryKey: ["products"] });
+        void queryClient.invalidateQueries({ queryKey: ["lab-products"] });
+        void queryClient.invalidateQueries({ queryKey: ["product", productId] });
+        void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      }
     } catch (err) {
-      setRunError(err);
-      setRunning(false);
-      setPollingFinal(false);
+      if (mountedRef.current) {
+        setRunError(err);
+        setRunning(false);
+        setPollingFinal(false);
+      }
     }
   }
 
@@ -360,10 +396,10 @@ export function LabConcurrencyPage() {
     if (!result || !outcomeSummary) return [];
     return [
       { label: "Confirmed", count: outcomeSummary.confirmed },
-      { label: "Pending/Proc", count: outcomeSummary.pendingOrProcessing },
-      { label: "OUT_OF_STOCK", count: result.outOfStock },
+      { label: "Pending", count: outcomeSummary.pendingOrProcessing },
+      { label: "409 Stock", count: result.outOfStock },
       { label: "Failed/Cancel", count: outcomeSummary.failed + outcomeSummary.cancelled },
-      { label: "Other Errors", count: result.otherErrors },
+      { label: "Other Err", count: result.otherErrors },
     ];
   }, [result, outcomeSummary]);
 
@@ -397,26 +433,54 @@ export function LabConcurrencyPage() {
         <section className="panel stack">
           <h2 className="panel-title">1. Concurrency Configuration</h2>
 
-          <label className="field">
-            <span className="field-label">Target Demo Product</span>
-            <select
-              className="select"
-              value={productId}
-              disabled={running}
-              onChange={(e) => setProductId(Number(e.target.value))}
-            >
-              {products.length === 0 ? (
-                <option value={1}>Product #1</option>
-              ) : (
-                products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    #{p.id} {p.name} ({p.available.toLocaleString("en-US")}{" "}
-                    avail · {formatInr(p.price)})
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
+          <div className="grid grid-2">
+            <label className="field">
+              <span className="field-label">Target Demo Product (Preset)</span>
+              <select
+                className="select"
+                value={
+                  products.some((p) => p.id === productId)
+                    ? String(productId)
+                    : "custom"
+                }
+                disabled={running}
+                onChange={(e) => {
+                  if (e.target.value !== "custom") {
+                    setProductId(Number(e.target.value));
+                  }
+                }}
+              >
+                {products.length === 0 ? (
+                  <option value={1}>Product #1</option>
+                ) : (
+                  products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      #{p.id} {p.name} ({p.available.toLocaleString("en-US")}{" "}
+                      avail · {formatInr(p.price)})
+                    </option>
+                  ))
+                )}
+                {!products.some((p) => p.id === productId) && (
+                  <option value="custom">Custom Product #{productId}</option>
+                )}
+              </select>
+            </label>
+
+            <label className="field">
+              <span className="field-label">Target Product ID</span>
+              <input
+                className="input mono"
+                type="number"
+                min={1}
+                disabled={running}
+                aria-label="Target Product ID"
+                value={productId}
+                onChange={(e) =>
+                  setProductId(Math.max(1, Number(e.target.value) || 1))
+                }
+              />
+            </label>
+          </div>
 
           {selectedProduct && (
             <div className="notice" style={{ fontSize: 12.5 }}>
@@ -742,7 +806,7 @@ export function LabConcurrencyPage() {
                 <ResponsiveContainer>
                   <BarChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#DCDDD5" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Bar dataKey="count" fill="#24382E" radius={[3, 3, 0, 0]} />

@@ -71,17 +71,20 @@ describe("LabConcurrencyPage overselling prevention", () => {
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (url.startsWith("/api/v1/orders/")) {
-        const id = Number(url.split("/").pop());
+      if (url.startsWith("/api/v1/orders?")) {
         return new Response(
           JSON.stringify({
-            id,
-            productId: 1,
-            quantity: 1,
-            unitPrice: 10000,
-            status: "CONFIRMED",
-            createdAt: new Date().toISOString(),
-            completedAt: new Date().toISOString(),
+            items: [501, 502, 503, 504, 505].map((id) => ({
+              id,
+              productId: 1,
+              quantity: 1,
+              unitPrice: 10000,
+              status: "CONFIRMED",
+              createdAt: new Date().toISOString(),
+              completedAt: new Date().toISOString(),
+            })),
+            page: 1,
+            limit: 100,
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );

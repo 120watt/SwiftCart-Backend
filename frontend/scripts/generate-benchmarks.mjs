@@ -192,7 +192,6 @@ const validationText = readFileSync(
 );
 
 const manifest = {
-  generatedAt: new Date().toISOString(),
   sourceRepository: "https://github.com/120watt/SwiftCart-Backend",
   verifiedMergeCommit: "2ee1cbdb9a2853dba2e8941f7e6dadc7f5c09e95",
   environment: {

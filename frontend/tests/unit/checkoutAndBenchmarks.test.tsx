@@ -114,6 +114,130 @@ describe("CheckoutDialog idempotent retry & Console views", () => {
     ).toBeInTheDocument();
   });
 
+  it("requires explicit user confirmation on PRICE_CHANGED before retrying", async () => {
+    const user = userEvent.setup();
+    setAuthSession({
+      token: "dummy.jwt.token",
+      id: 42,
+      email: "tester@example.test",
+      role: "customer",
+    });
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "PRICE_CHANGED" }), {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 2,
+            name: "Flash 2",
+            category: "home",
+            price: 12500,
+            available: 50,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    wrap(
+      <CheckoutDialog
+        product={{
+          id: 2,
+          name: "Flash 2",
+          category: "home",
+          price: 10000,
+          available: 50,
+        }}
+        initialQuantity={1}
+        onClose={() => {}}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Confirm Purchase/i }));
+    await screen.findByText("PRICE_CHANGED");
+    const refreshBtn = screen.getByRole("button", {
+      name: /Refresh Current Price & Review/i,
+    });
+    await user.click(refreshBtn);
+
+    await screen.findByText(/Price updated from ₹100\.00 to ₹125\.00/i);
+    expect(
+      screen.getByRole("button", { name: /Confirm Purchase \(₹125\.00\)/i }),
+    ).toBeEnabled();
+  });
+
+  it("handles non-JSON 502 error response cleanly in CheckoutDialog", async () => {
+    const user = userEvent.setup();
+    setAuthSession({
+      token: "dummy.jwt.token",
+      id: 42,
+      email: "tester@example.test",
+      role: "customer",
+    });
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("<html>Bad Gateway</html>", {
+        status: 502,
+        headers: { "Content-Type": "text/html" },
+      }),
+    );
+
+    wrap(
+      <CheckoutDialog
+        product={{
+          id: 2,
+          name: "Flash 2",
+          category: "home",
+          price: 10000,
+          available: 50,
+        }}
+        initialQuantity={1}
+        onClose={() => {}}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Confirm Purchase/i }));
+    await screen.findByText("HTTP_502");
+    expect(
+      screen.getByRole("button", { name: /Retry Same Key & Payload/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("maps empty proxy 500 without X-Request-Id to BACKEND_UNREACHABLE", async () => {
+    const user = userEvent.setup();
+    setAuthSession({
+      token: "dummy.jwt.token",
+      id: 42,
+      email: "tester@example.test",
+      role: "customer",
+    });
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("", { status: 500 }),
+    );
+
+    wrap(
+      <CheckoutDialog
+        product={{
+          id: 2,
+          name: "Flash 2",
+          category: "home",
+          price: 10000,
+          available: 50,
+        }}
+        initialQuantity={1}
+        onClose={() => {}}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Confirm Purchase/i }));
+    await screen.findByText("BACKEND_UNREACHABLE");
+  });
+
   it("shows honest unavailable state on ConsoleLivePage when backend and Prometheus are down", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(
       new Error("ECONNREFUSED"),

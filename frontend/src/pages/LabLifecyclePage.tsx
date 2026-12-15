@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Play, Terminal, XCircle } from "lucide-react";
+import { Clock, Play, Square, Terminal, XCircle } from "lucide-react";
 import { api, ApiError, type Order, type OrderStatus } from "../lib/apiClient";
 import {
   formatInr,
@@ -44,6 +44,16 @@ export function LabLifecyclePage() {
     requestId: string | null;
   } | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
+  const mountedRef = useRef(true);
+  const abortRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current = true;
+    };
+  }, []);
 
   const productQuery = useQuery({
     queryKey: ["product", productId],
@@ -54,6 +64,7 @@ export function LabLifecyclePage() {
 
   async function runLifecycleTrace(attemptImmediateCancel = false) {
     if (running || !product || !session) return;
+    abortRef.current = false;
     setRunning(true);
     setError(null);
     setAckInfo(null);
@@ -77,6 +88,7 @@ export function LabLifecyclePage() {
         generateIdempotencyKey("life"),
         { source: "lab" },
       );
+      if (!mountedRef.current || abortRef.current) return;
       const ackMs = Math.round((performance.now() - startPerf) * 10) / 10;
       setAckInfo({
         orderId: ack.data.id,
@@ -117,16 +129,22 @@ export function LabLifecyclePage() {
                 : `Cancel returned ${code}`,
           });
         }
+        if (!mountedRef.current || abortRef.current) return;
         setObservations([...trace]);
       }
 
       let lastStatus: OrderStatus | undefined = ack.data.status;
       const deadline = performance.now() + 12_000;
-      while (performance.now() < deadline) {
+      while (
+        performance.now() < deadline &&
+        mountedRef.current &&
+        !abortRef.current
+      ) {
         const res = await api.getOrder(ack.data.id, {
           source: "lab",
           skipInspector: true,
         });
+        if (!mountedRef.current || abortRef.current) break;
         setFinalOrder(res.data);
         if (res.data.status !== lastStatus) {
           lastStatus = res.data.status;
@@ -142,12 +160,12 @@ export function LabLifecyclePage() {
           setObservations([...trace]);
         }
         if (TERMINAL.has(res.data.status)) break;
-        await new Promise((r) => setTimeout(r, 150));
+        await new Promise((r) => setTimeout(r, 250));
       }
     } catch (err) {
-      setError(err);
+      if (mountedRef.current) setError(err);
     } finally {
-      setRunning(false);
+      if (mountedRef.current) setRunning(false);
     }
   }
 
@@ -234,6 +252,18 @@ export function LabLifecyclePage() {
           </div>
 
           <div className="row" style={{ alignSelf: "flex-end" }}>
+            {running && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => {
+                  abortRef.current = true;
+                  setRunning(false);
+                }}
+              >
+                <Square size={14} /> Stop Polling
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"
@@ -257,7 +287,7 @@ export function LabLifecyclePage() {
         <div className="muted" style={{ fontSize: 12 }}>
           Timeline observations come solely from HTTP responses (
           <span className="mono">POST /api/v1/checkout</span> and{" "}
-          <span className="mono">GET /api/v1/orders/:id</span> polled at 150 ms).
+          <span className="mono">GET /api/v1/orders/:id</span> polled at 250 ms).
           Internal Redis, SQL outbox, and RabbitMQ events are not directly
           streamed to the browser.
         </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,6 +37,15 @@ export function AppShell() {
   const health = healthQuery.data;
   const closeSidebar = () => setSidebarOpen(false);
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
+
   return (
     <div className="app-shell">
       {sidebarOpen && (
@@ -49,7 +58,7 @@ export function AppShell() {
 
       <aside
         className={`sidebar ${sidebarOpen ? "open" : ""}`}
-        aria-label="Main navigation"
+        aria-label="Application sidebar"
       >
         <div className="brand">
           <div className="row" style={{ justifyContent: "space-between" }}>
@@ -69,7 +78,7 @@ export function AppShell() {
           <div className="brand-sub">flash-sale demo &amp; console</div>
         </div>
 
-        <nav className="stack" style={{ gap: 4 }}>
+        <nav className="stack" style={{ gap: 4 }} aria-label="Main navigation">
           <div className="nav-group">
             <div className="nav-group-label">Storefront</div>
             <NavLink

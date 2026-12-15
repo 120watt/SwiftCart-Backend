@@ -363,13 +363,15 @@ export function ConsoleBenchmarksPage() {
               <tr>
                 <th>Trial</th>
                 <th>Runtime</th>
-                <th className="num">VUs</th>
+                <th className="num">Configured VUs</th>
+                <th className="num">Peak In-Flight</th>
                 <th>Time</th>
                 <th className="num">Config (Backlog/Pref/Pool/Batch)</th>
                 <th className="num">Confirmed / Attempts</th>
                 <th className="num">Accepted/s</th>
                 <th className="num">Error %</th>
                 <th className="num">Accepted p95</th>
+                <th className="num">SQL p95</th>
                 <th className="num">Drain ms</th>
                 <th>Result</th>
                 <th>Correctness</th>
@@ -382,6 +384,7 @@ export function ConsoleBenchmarksPage() {
                   <td className="mono">{t.trialId}</td>
                   <td className="mono">{t.runtime}</td>
                   <td className="num mono">{t.vus}</td>
+                  <td className="num mono">{t.peakInflight ?? "—"}</td>
                   <td className="mono">{t.duration}</td>
                   <td className="num mono">
                     {t.backlog}/{t.prefetch}/{t.poolSize}/{t.batchSize}
@@ -393,6 +396,7 @@ export function ConsoleBenchmarksPage() {
                   <td className="num mono">{t.acceptedPerSec}</td>
                   <td className="num mono">{t.errorRatePct}%</td>
                   <td className="num mono">{t.acceptedP95Ms} ms</td>
+                  <td className="num mono">{t.sqlP95Ms} ms</td>
                   <td className="num mono">{t.drainMs} ms</td>
                   <td>
                     <span

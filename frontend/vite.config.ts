@@ -58,8 +58,23 @@ function probeHttp(
 
 function attachFixedProbes(middlewares: Connect.Server) {
   middlewares.use("/prom", (req, res, next) => {
-    const pathname = (req.url ?? "/").split("?")[0];
-    if (req.method !== "GET" || !ALLOWED_PROM_PATHS.has(pathname)) {
+    const rawUrl = req.url ?? "/";
+    const rawPath = rawUrl.split("?")[0];
+    let normalized = rawPath;
+    try {
+      normalized = decodeURIComponent(rawPath);
+    } catch {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "INVALID_PROXY_PATH" }));
+      return;
+    }
+    if (
+      req.method !== "GET" ||
+      normalized.includes("..") ||
+      normalized.includes("//") ||
+      !ALLOWED_PROM_PATHS.has(normalized)
+    ) {
       res.statusCode = 403;
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify({ error: "FORBIDDEN_PROXY_PATH" }));

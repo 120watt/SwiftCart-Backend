@@ -1,6 +1,8 @@
+import { useEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
+import { useAuthSession } from "./lib/authStore";
 import { AccountPage } from "./pages/AccountPage";
 import { CartPage } from "./pages/CartPage";
 import { ConsoleBenchmarksPage } from "./pages/ConsoleBenchmarksPage";
@@ -22,9 +24,27 @@ const queryClient = new QueryClient({
   },
 });
 
+function SessionCacheGuard() {
+  const session = useAuthSession();
+  const prevUserId = useRef<number | null>(session?.id ?? null);
+
+  useEffect(() => {
+    const nextUserId = session?.id ?? null;
+    if (prevUserId.current !== nextUserId) {
+      prevUserId.current = nextUserId;
+      queryClient.removeQueries({ queryKey: ["cart"] });
+      queryClient.removeQueries({ queryKey: ["orders"] });
+      queryClient.removeQueries({ queryKey: ["order"] });
+    }
+  }, [session?.id]);
+
+  return null;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <SessionCacheGuard />
       <BrowserRouter>
         <Routes>
           <Route element={<AppShell />}>

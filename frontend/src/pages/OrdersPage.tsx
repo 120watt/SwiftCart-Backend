@@ -33,6 +33,14 @@ export function OrdersPage() {
     Record<number, ObservedTransition[]>
   >({});
 
+  const sessionId = session?.id ?? null;
+  useEffect(() => {
+    setObservedByOrder({});
+    setSelectedId(
+      Number.isInteger(selectedParam) && selectedParam > 0 ? selectedParam : null,
+    );
+  }, [sessionId, selectedParam]);
+
   useEffect(() => {
     if (Number.isInteger(selectedParam) && selectedParam > 0) {
       setSelectedId(selectedParam);
@@ -98,6 +106,10 @@ export function OrdersPage() {
       void queryClient.invalidateQueries({ queryKey: ["order", session?.id, orderId] });
       void queryClient.invalidateQueries({ queryKey: ["orders", session?.id] });
       void queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+    onError: (_err, orderId) => {
+      void queryClient.invalidateQueries({ queryKey: ["order", session?.id, orderId] });
+      void queryClient.invalidateQueries({ queryKey: ["orders", session?.id] });
     },
   });
 

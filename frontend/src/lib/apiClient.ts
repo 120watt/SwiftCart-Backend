@@ -209,12 +209,21 @@ export async function requestWithMeta<T>(
     }
   }
 
-  const errorCode =
+  const isProxyUpstreamDown =
     !response.ok &&
-    parsedBody &&
-    typeof parsedBody === "object" &&
-    "error" in parsedBody &&
-    typeof (parsedBody as { error: unknown }).error === "string"
+    !requestId &&
+    (parsedBody === null || parsedBody === "") &&
+    (response.status === 500 ||
+      response.status === 502 ||
+      response.status === 504);
+
+  const errorCode = isProxyUpstreamDown
+    ? "BACKEND_UNREACHABLE"
+    : !response.ok &&
+        parsedBody &&
+        typeof parsedBody === "object" &&
+        "error" in parsedBody &&
+        typeof (parsedBody as { error: unknown }).error === "string"
       ? (parsedBody as { error: string }).error
       : !response.ok
         ? `HTTP_${response.status}`
@@ -278,18 +287,53 @@ export const api = {
 
   ready: async (): Promise<RequestMeta<ReadyResponse>> => {
     const started = performance.now();
+    let res: Response;
     try {
-      const res = await fetch("/ready", {
+      res = await fetch("/ready", {
         signal: AbortSignal.timeout(3000),
       });
-      const durationMs = Math.round((performance.now() - started) * 10) / 10;
-      const requestId = res.headers.get("X-Request-Id");
-      const data = (await res.json()) as ReadyResponse;
-      return { data, status: res.status, requestId, durationMs };
     } catch {
       const durationMs = Math.round((performance.now() - started) * 10) / 10;
       throw new ApiError(0, "BACKEND_UNREACHABLE", null, durationMs);
     }
+    const durationMs = Math.round((performance.now() - started) * 10) / 10;
+    const requestId = res.headers.get("X-Request-Id");
+    const text = await res.text();
+    let parsed: unknown = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new ApiError(
+          res.status,
+          res.ok ? "INVALID_RESPONSE" : `HTTP_${res.status}`,
+          requestId,
+          durationMs,
+          undefined,
+          text,
+        );
+      }
+    }
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      typeof (parsed as { ready?: unknown }).ready !== "boolean"
+    ) {
+      throw new ApiError(
+        res.status,
+        res.ok ? "INVALID_RESPONSE" : `HTTP_${res.status}`,
+        requestId,
+        durationMs,
+        undefined,
+        parsed,
+      );
+    }
+    return {
+      data: parsed as ReadyResponse,
+      status: res.status,
+      requestId,
+      durationMs,
+    };
   },
 
   register: (

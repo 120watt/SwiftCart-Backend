@@ -49,8 +49,8 @@ function mergeRangeSeries(
     for (const s of item.series) {
       const label =
         Object.values(s.metric).find((v) => v && v !== "api" && v !== "worker") ??
-        item.name;
-      const key = item.series.length > 1 ? `${item.name}:${label}` : item.name;
+        null;
+      const key = label ? `${item.name}:${label}` : item.name;
       for (const [ts, val] of s.values) {
         const ms = ts * 1000;
         const row = byTs.get(ms) ?? {
@@ -198,6 +198,12 @@ export function ConsoleLivePage() {
         { name: "pg_waiting", series: m.rangePgWaiters },
       ])
     : [];
+
+  const hasLatencySamples = latencyData.some(
+    (row) =>
+      typeof row.http_p95_ms === "number" ||
+      typeof row.processing_p95_ms === "number",
+  );
 
   const throughputKeys = Array.from(
     new Set(
@@ -464,6 +470,7 @@ export function ConsoleLivePage() {
                           type="monotone"
                           dataKey={k}
                           dot={false}
+                          connectNulls={false}
                           stroke={
                             ["#24382E", "#BE5935", "#496650", "#854D14"][
                               idx % 4
@@ -489,9 +496,10 @@ export function ConsoleLivePage() {
                   <span className="mono">accepted_ms</span>.
                 </div>
               </div>
-              {latencyData.length === 0 ? (
+              {!hasLatencySamples ? (
                 <div className="notice">
-                  No latency histogram samples in the last 15 minutes.
+                  No latency histogram samples in the last 15 minutes (or only
+                  NaN buckets while idle).
                 </div>
               ) : (
                 <div style={{ width: "100%", height: 220 }}>
@@ -507,6 +515,7 @@ export function ConsoleLivePage() {
                         dataKey="http_p95_ms"
                         name="Checkout HTTP p95 (ms)"
                         dot={false}
+                        connectNulls={false}
                         stroke="#24382E"
                         strokeWidth={2}
                       />
@@ -515,6 +524,7 @@ export function ConsoleLivePage() {
                         dataKey="processing_p95_ms"
                         name="Order Processing p95 (ms)"
                         dot={false}
+                        connectNulls={false}
                         stroke="#BE5935"
                         strokeWidth={2}
                       />

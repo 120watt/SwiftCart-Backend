@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   api,
@@ -23,6 +23,7 @@ export function CheckoutDialog({
   onAccepted?: (orderId: number) => void;
 }) {
   const session = useAuthSession();
+  const [activeProduct, setActiveProduct] = useState<Product>(product);
   const [quantity, setQuantity] = useState(
     Math.min(100, Math.max(1, initialQuantity)),
   );
@@ -30,6 +31,8 @@ export function CheckoutDialog({
     generateIdempotencyKey("buy"),
   );
   const [submitting, setSubmitting] = useState(false);
+  const [refreshingPrice, setRefreshingPrice] = useState(false);
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<{
     response: CheckoutResponse;
@@ -44,16 +47,62 @@ export function CheckoutDialog({
     expectedPrice: number;
   } | null>(null);
 
+  // Reset checkout intent if authenticated account changes or signs out.
+  const sessionId = session?.id ?? null;
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+    setLockedPayload(null);
+    setPriceNotice(null);
+    setIdempotencyKey(generateIdempotencyKey("buy"));
+  }, [sessionId]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !submitting) {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose, submitting]);
+
   const effectivePayload = lockedPayload ?? {
-    productId: product.id,
+    productId: activeProduct.id,
     quantity,
-    expectedPrice: product.price,
+    expectedPrice: activeProduct.price,
   };
+
+  const isPriceChangedError =
+    error instanceof ApiError && error.code === "PRICE_CHANGED";
+
+  async function handleRefreshPrice() {
+    if (refreshingPrice || submitting) return;
+    setRefreshingPrice(true);
+    try {
+      const fresh = await api.getProduct(activeProduct.id, "storefront");
+      const previousPrice = activeProduct.price;
+      setActiveProduct(fresh.data);
+      setError(null);
+      setLockedPayload(null);
+      setIdempotencyKey(generateIdempotencyKey("buy"));
+      setPriceNotice(
+        fresh.data.price !== previousPrice
+          ? `Price updated from ${formatInr(previousPrice)} to ${formatInr(fresh.data.price)}. Review the updated total before confirming.`
+          : `Refreshed product snapshot: price is ${formatInr(fresh.data.price)} (${fresh.data.available} available).`,
+      );
+    } catch (err) {
+      setError(err);
+    } finally {
+      setRefreshingPrice(false);
+    }
+  }
 
   async function handleSubmit() {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
+    setPriceNotice(null);
     try {
       const res = await api.checkout(effectivePayload, idempotencyKey, {
         source: "storefront",
@@ -83,6 +132,7 @@ export function CheckoutDialog({
     setResult(null);
     setError(null);
     setLockedPayload(null);
+    setPriceNotice(null);
     setIdempotencyKey(generateIdempotencyKey("buy"));
   }
 
@@ -105,21 +155,28 @@ export function CheckoutDialog({
           >
             Direct Single-Product Checkout
           </h2>
-          <button type="button" className="btn btn-sm" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={submitting}
+            onClick={onClose}
+          >
             Close
           </button>
         </div>
 
         <div className="notice">
           <div>
-            <strong>{product.name}</strong> (#{product.id}) ·{" "}
-            <span className="mono">{formatInr(product.price)}</span> / unit
+            <strong>{activeProduct.name}</strong> (#{activeProduct.id}) ·{" "}
+            <span className="mono">{formatInr(activeProduct.price)}</span> /
+            unit
           </div>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-            Observed snapshot availability: {product.available} units. Checkout
-            submits <span className="mono">POST /api/v1/checkout</span> with{" "}
-            <span className="mono">expectedPrice={product.price}</span> paise and
-            leaves your cart unchanged.
+            Observed snapshot availability: {activeProduct.available} units.
+            Checkout submits <span className="mono">POST /api/v1/checkout</span>{" "}
+            with{" "}
+            <span className="mono">expectedPrice={activeProduct.price}</span>{" "}
+            paise and leaves your cart unchanged.
           </div>
         </div>
 
@@ -155,7 +212,9 @@ export function CheckoutDialog({
               className="input mono"
               style={{ background: "var(--surface-alt)", fontWeight: 700 }}
             >
-              {formatInr(effectivePayload.quantity * effectivePayload.expectedPrice)}
+              {formatInr(
+                effectivePayload.quantity * effectivePayload.expectedPrice,
+              )}
             </div>
           </div>
         </div>
@@ -188,7 +247,27 @@ export function CheckoutDialog({
           )}
         </div>
 
-        {error !== null && <ErrorBanner error={error} />}
+        {priceNotice && <div className="notice notice-warn">{priceNotice}</div>}
+
+        {error !== null && (
+          <div className="stack" style={{ gap: 8 }}>
+            <ErrorBanner error={error} />
+            {isPriceChangedError && (
+              <div className="row" style={{ justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="btn btn-accent btn-sm"
+                  disabled={refreshingPrice}
+                  onClick={handleRefreshPrice}
+                >
+                  {refreshingPrice
+                    ? "Refreshing price..."
+                    : "Refresh Current Price & Review"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {result && (
           <div className="notice notice-ok stack" style={{ gap: 6 }}>
@@ -244,14 +323,16 @@ export function CheckoutDialog({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!session || submitting}
+              disabled={!session || submitting || isPriceChangedError}
               onClick={handleSubmit}
             >
               {submitting
                 ? "Submitting checkout..."
                 : lockedPayload
                   ? "Retry Same Key & Payload"
-                  : `Confirm Purchase (${formatInr(effectivePayload.quantity * effectivePayload.expectedPrice)})`}
+                  : `Confirm Purchase (${formatInr(
+                      effectivePayload.quantity * effectivePayload.expectedPrice,
+                    )})`}
             </button>
           </div>
         )}
