@@ -1,0 +1,2463 @@
+{
+  "label": "vu-10000",
+  "options": {
+    "ADMISSION": "redis",
+    "PROCESSING": "async",
+    "CACHE": "true",
+    "POOL_SIZE": "32",
+    "PREFETCH": "96",
+    "RATE_LIMIT": "1000000",
+    "PAYMENT_MS": "30",
+    "FAILURE_RATE": "0",
+    "TRANSIENT_RATE": "0",
+    "LISTEN_BACKLOG": "8192",
+    "CHECKOUT_BATCH_SIZE": "128"
+  },
+  "env": {
+    "TOKENS_FILE": "../../.local/tokens-1797312505330.json",
+    "RUN_ID": "fe0c02bf-31e9-4e78-a8e1-90cffb7878cc",
+    "SCENARIO": "checkout",
+    "VUS": "10000",
+    "DURATION": "30s",
+    "RATE": "150",
+    "ITERATIONS": "1000",
+    "PRICE": "10000",
+    "PRODUCT_ID": "1164",
+    "FLASH_STOCK": "100",
+    "POLL": "false"
+  },
+  "stock": 1000000,
+  "exit": 99,
+  "ok": false,
+  "start": 1797312514079,
+  "stop": 1797312550974,
+  "drainMs": 8185.156,
+  "network": {
+    "ListenOverflows": 57640,
+    "ListenDrops": 57640,
+    "TCPReqQFullDrop": 0
+  },
+  "readyEnd": 0,
+  "stockCache": [
+    "955553",
+    "0",
+    "44447"
+  ],
+  "productQueries": 0,
+  "db": {
+    "remaining": 955553,
+    "recorded": 44447,
+    "keys": 44447,
+    "confirmed": 44447,
+    "held": 0,
+    "buyers": 8175,
+    "payments": 44447,
+    "anomalies": 0,
+    "completion_ms": [
+      1124.14,
+      7339.8882,
+      8329.139999999996,
+      9033.98216
+    ],
+    "mean_ms": 2844.149111931064,
+    "max_ms": 9236.022,
+    "publication_ms": 76.09518500686211
+  },
+  "samples": [
+    {
+      "time": 1797312514078,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 399902428,
+        "idle": 354593709
+      },
+      "freeMB": 5045,
+      "redisMs": 2.569,
+      "pgMs": 2.288,
+      "api": {
+        "cpu": 0.649,
+        "rssMB": 112.324,
+        "elu": 0.203,
+        "delayP99ms": 13.517,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 3,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 0.852,
+        "rssMB": 104.59,
+        "elu": 0.151,
+        "delayP99ms": 24.592,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 32,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 0.708,
+        "rssMB": 98.891,
+        "elu": 0.121,
+        "delayP99ms": 16.49,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 0.16275804500000013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 0.08035556199999994,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 0.6522176620000011,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 116,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 0.937568497,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 116,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 174
+      },
+      "batches": 116,
+      "splits": 0,
+      "peak": 3,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 174
+    },
+    {
+      "time": 1797312515104,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 399928132,
+        "idle": 354604193
+      },
+      "freeMB": 4968,
+      "redisMs": 3.535,
+      "pgMs": 5.34,
+      "api": {
+        "cpu": 0.685,
+        "rssMB": 112.715,
+        "elu": 0.024,
+        "delayP99ms": 14.442,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 3,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 0.895,
+        "rssMB": 106.285,
+        "elu": 0.032,
+        "delayP99ms": 13.918,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 32,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 0.85,
+        "rssMB": 100.23,
+        "elu": 0.112,
+        "delayP99ms": 16.556,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 0.16275804500000013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 0.08035556199999994,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 0.6522176620000011,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 116,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 0.937568497,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 116,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 174
+      },
+      "batches": 116,
+      "splits": 0,
+      "peak": 3,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 174
+    },
+    {
+      "time": 1797312516108,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 399952289,
+        "idle": 354607475
+      },
+      "freeMB": 4307,
+      "redisMs": 7.173,
+      "pgMs": 7.538,
+      "api": {
+        "cpu": 0.71,
+        "rssMB": 112.707,
+        "elu": 0.014,
+        "delayP99ms": 16.171,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 3,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 0.925,
+        "rssMB": 106.684,
+        "elu": 0.018,
+        "delayP99ms": 13.173,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 32,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 0.989,
+        "rssMB": 100.277,
+        "elu": 0.134,
+        "delayP99ms": 18.498,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 0.16275804500000013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 0.08035556199999994,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 0.6522176620000011,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 116,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 0.937568497,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 116,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 174
+      },
+      "batches": 116,
+      "splits": 0,
+      "peak": 3,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 174
+    },
+    {
+      "time": 1797312517143,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 399977676,
+        "idle": 354613145
+      },
+      "freeMB": 3612,
+      "redisMs": 4.17,
+      "pgMs": 6.554,
+      "api": {
+        "cpu": 1.569,
+        "rssMB": 121.309,
+        "elu": 0.744,
+        "delayP99ms": 42.467,
+        "poolTimeouts": 0,
+        "busy": 3,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 1.128,
+        "rssMB": 107.082,
+        "elu": 0.167,
+        "delayP99ms": 20.48,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 3
+      },
+      "publisher": {
+        "cpu": 1.274,
+        "rssMB": 103.426,
+        "elu": 0.163,
+        "delayP99ms": 23.593,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 23.489952943999974,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 474,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 2.4986535860000014,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 474,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 1.2249480240000012,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 125,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 1.5880966870000002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 124,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 433
+      },
+      "batches": 124,
+      "splits": 0,
+      "peak": 191,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 244
+    },
+    {
+      "time": 1797312518170,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400002570,
+        "idle": 354619444
+      },
+      "freeMB": 3300,
+      "redisMs": 5.862,
+      "pgMs": 5.599,
+      "api": {
+        "cpu": 3.138,
+        "rssMB": 140.313,
+        "elu": 1,
+        "delayP99ms": 99.68,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 77
+      },
+      "worker": {
+        "cpu": 1.882,
+        "rssMB": 113.203,
+        "elu": 0.684,
+        "delayP99ms": 29.852,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 46
+      },
+      "publisher": {
+        "cpu": 1.516,
+        "rssMB": 106.855,
+        "elu": 0.187,
+        "delayP99ms": 18.334,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 59.08995346400006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 1257,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 8.660731752000004,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 1236,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 2.1874178760000005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 132,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 2.538629639,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 131,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 990
+      },
+      "batches": 131,
+      "splits": 0,
+      "peak": 375,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 859
+    },
+    {
+      "time": 1797312519152,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400026630,
+        "idle": 354628270
+      },
+      "freeMB": 3307,
+      "redisMs": 4.814,
+      "pgMs": 15.841,
+      "api": {
+        "cpu": 4.343,
+        "rssMB": 163.777,
+        "elu": 1,
+        "delayP99ms": 104.137,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 68
+      },
+      "worker": {
+        "cpu": 2.765,
+        "rssMB": 114.199,
+        "elu": 0.738,
+        "delayP99ms": 25.051,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 52
+      },
+      "publisher": {
+        "cpu": 1.722,
+        "rssMB": 111.16,
+        "elu": 0.149,
+        "delayP99ms": 21.987,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 109.20761230099988,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 2405,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 17.443156065000018,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 2376,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 4.1592112609999985,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 140,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 3.51368254,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 139,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 2014
+      },
+      "batches": 139,
+      "splits": 0,
+      "peak": 490,
+      "ready": 52,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 1819
+    },
+    {
+      "time": 1797312520162,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400051581,
+        "idle": 354637317
+      },
+      "freeMB": 3268,
+      "redisMs": 1.935,
+      "pgMs": 2.482,
+      "api": {
+        "cpu": 5.508,
+        "rssMB": 198.883,
+        "elu": 1,
+        "delayP99ms": 51.806,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 76
+      },
+      "worker": {
+        "cpu": 3.688,
+        "rssMB": 113.984,
+        "elu": 0.801,
+        "delayP99ms": 27.263,
+        "poolTimeouts": 0,
+        "busy": 9,
+        "connections": 32,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 1.944,
+        "rssMB": 113.582,
+        "elu": 0.163,
+        "delayP99ms": 18.006,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 158.571627853,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 3675,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 25.79697800800005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 3652,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 6.864220262999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 149,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 4.526098605,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 148,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 3166
+      },
+      "batches": 148,
+      "splits": 0,
+      "peak": 616,
+      "ready": 117,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 2932
+    },
+    {
+      "time": 1797312521160,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400076597,
+        "idle": 354645443
+      },
+      "freeMB": 3242,
+      "redisMs": 5.622,
+      "pgMs": 6.61,
+      "api": {
+        "cpu": 6.674,
+        "rssMB": 226.648,
+        "elu": 1,
+        "delayP99ms": 128.909,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 38
+      },
+      "worker": {
+        "cpu": 4.525,
+        "rssMB": 114.395,
+        "elu": 0.768,
+        "delayP99ms": 27.148,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 53
+      },
+      "publisher": {
+        "cpu": 2.208,
+        "rssMB": 114.293,
+        "elu": 0.195,
+        "delayP99ms": 17.269,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 205.0609260980001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 4730,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 33.98626329500006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 4699,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 9.704274049,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 156,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 5.439165939999999,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 155,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 4062
+      },
+      "batches": 155,
+      "splits": 0,
+      "peak": 737,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 3977
+    },
+    {
+      "time": 1797312522161,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400101047,
+        "idle": 354654662
+      },
+      "freeMB": 3171,
+      "redisMs": 8.078,
+      "pgMs": 13.841,
+      "api": {
+        "cpu": 7.874,
+        "rssMB": 235.492,
+        "elu": 1,
+        "delayP99ms": 48.955,
+        "poolTimeouts": 0,
+        "busy": 2,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 5.399,
+        "rssMB": 115.313,
+        "elu": 0.751,
+        "delayP99ms": 23.134,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 34
+      },
+      "publisher": {
+        "cpu": 2.451,
+        "rssMB": 115.395,
+        "elu": 0.13,
+        "delayP99ms": 19.137,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 260.00923476899976,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 6062,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 43.25509329400012,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 6053,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 14.907969147999996,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 165,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 6.464528898999999,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 164,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 5214
+      },
+      "batches": 164,
+      "splits": 0,
+      "peak": 849,
+      "ready": 42,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 5095
+    },
+    {
+      "time": 1797312523154,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400125049,
+        "idle": 354660849
+      },
+      "freeMB": 3136,
+      "redisMs": 2.568,
+      "pgMs": 3.386,
+      "api": {
+        "cpu": 8.881,
+        "rssMB": 242.223,
+        "elu": 1,
+        "delayP99ms": 37.782,
+        "poolTimeouts": 0,
+        "busy": 3,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 6.086,
+        "rssMB": 115.305,
+        "elu": 0.663,
+        "delayP99ms": 26.87,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 41
+      },
+      "publisher": {
+        "cpu": 2.673,
+        "rssMB": 115.387,
+        "elu": 0.173,
+        "delayP99ms": 22.79,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 303.3477125330006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 7449,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 50.31948472700011,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 7447,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 19.905870494999995,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 174,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 7.435848227,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 173,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 6366
+      },
+      "batches": 173,
+      "splits": 0,
+      "peak": 1085,
+      "ready": 363,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 6008
+    },
+    {
+      "time": 1797312524181,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400150275,
+        "idle": 354666695
+      },
+      "freeMB": 3086,
+      "redisMs": 3.708,
+      "pgMs": 4.99,
+      "api": {
+        "cpu": 9.94,
+        "rssMB": 254.785,
+        "elu": 1,
+        "delayP99ms": 78.184,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 68
+      },
+      "worker": {
+        "cpu": 6.822,
+        "rssMB": 114.102,
+        "elu": 0.777,
+        "delayP99ms": 26.673,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 44
+      },
+      "publisher": {
+        "cpu": 2.832,
+        "rssMB": 116.102,
+        "elu": 0.146,
+        "delayP99ms": 18.694,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 352.41333664100074,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 8631,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 57.89739327800008,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 8600,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 27.101370719,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 183,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 8.447952057,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 182,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 7518
+      },
+      "batches": 182,
+      "splits": 0,
+      "peak": 1212,
+      "ready": 253,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 7119
+    },
+    {
+      "time": 1797312525195,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400175440,
+        "idle": 354674818
+      },
+      "freeMB": 3055,
+      "redisMs": 2.156,
+      "pgMs": 17.601,
+      "api": {
+        "cpu": 11.316,
+        "rssMB": 271.805,
+        "elu": 1,
+        "delayP99ms": 43.68,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 68
+      },
+      "worker": {
+        "cpu": 7.587,
+        "rssMB": 114.684,
+        "elu": 0.778,
+        "delayP99ms": 30.474,
+        "poolTimeouts": 0,
+        "busy": 23,
+        "connections": 32,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 3.102,
+        "rssMB": 116.582,
+        "elu": 0.203,
+        "delayP99ms": 28.819,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 397.2286876760005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 10081,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 66.5819520000001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 10050,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 35.118901002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 193,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 9.487305242999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 192,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 8798
+      },
+      "batches": 192,
+      "splits": 0,
+      "peak": 1382,
+      "ready": 422,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 8249
+    },
+    {
+      "time": 1797312526194,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400200007,
+        "idle": 354684413
+      },
+      "freeMB": 2992,
+      "redisMs": 2.85,
+      "pgMs": 4.412,
+      "api": {
+        "cpu": 12.927,
+        "rssMB": 274.512,
+        "elu": 1,
+        "delayP99ms": 65.798,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 98
+      },
+      "worker": {
+        "cpu": 8.393,
+        "rssMB": 114.223,
+        "elu": 0.802,
+        "delayP99ms": 25.952,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 14
+      },
+      "publisher": {
+        "cpu": 3.305,
+        "rssMB": 118.012,
+        "elu": 0.125,
+        "delayP99ms": 17.105,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 453.0016580409996,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 11342,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 75.72401721999985,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 11341,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 43.80274154300001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 202,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 10.483465093999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 201,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 9950
+      },
+      "batches": 201,
+      "splits": 0,
+      "peak": 1521,
+      "ready": 186,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 9634
+    },
+    {
+      "time": 1797312527202,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400224863,
+        "idle": 354689488
+      },
+      "freeMB": 2914,
+      "redisMs": 2.095,
+      "pgMs": 16.314,
+      "api": {
+        "cpu": 14.193,
+        "rssMB": 279.633,
+        "elu": 1,
+        "delayP99ms": 62.489,
+        "poolTimeouts": 0,
+        "busy": 7,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 9.349,
+        "rssMB": 114.668,
+        "elu": 0.864,
+        "delayP99ms": 28.017,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 39
+      },
+      "publisher": {
+        "cpu": 3.723,
+        "rssMB": 117.75,
+        "elu": 0.217,
+        "delayP99ms": 30.654,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 501.52211970800096,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 12477,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 84.13702671099993,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 12476,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 53.52704466,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 210,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 11.483444574999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 209,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 10974
+      },
+      "batches": 209,
+      "splits": 0,
+      "peak": 1631,
+      "ready": 160,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 10691
+    },
+    {
+      "time": 1797312528192,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400249194,
+        "idle": 354698802
+      },
+      "freeMB": 2851,
+      "redisMs": 2.446,
+      "pgMs": 3.755,
+      "api": {
+        "cpu": 15.409,
+        "rssMB": 279.773,
+        "elu": 1,
+        "delayP99ms": 40.993,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 38
+      },
+      "worker": {
+        "cpu": 10.232,
+        "rssMB": 114.625,
+        "elu": 0.832,
+        "delayP99ms": 22.397,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 24
+      },
+      "publisher": {
+        "cpu": 3.95,
+        "rssMB": 117.828,
+        "elu": 0.159,
+        "delayP99ms": 15.614,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 551.8286078180015,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 14240,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 92.87586595799965,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 14209,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 66.77027951200002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 222,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 12.43196684,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 221,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 12510
+      },
+      "batches": 221,
+      "splits": 0,
+      "peak": 1799,
+      "ready": 279,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 12121
+    },
+    {
+      "time": 1797312529217,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400274227,
+        "idle": 354705568
+      },
+      "freeMB": 2710,
+      "redisMs": 5.86,
+      "pgMs": 5.304,
+      "api": {
+        "cpu": 16.536,
+        "rssMB": 297.625,
+        "elu": 1,
+        "delayP99ms": 37.945,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 98
+      },
+      "worker": {
+        "cpu": 11.052,
+        "rssMB": 115.832,
+        "elu": 0.839,
+        "delayP99ms": 23.691,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 3
+      },
+      "publisher": {
+        "cpu": 4.092,
+        "rssMB": 118.391,
+        "elu": 0.131,
+        "delayP99ms": 13.771,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 603.4794517990046,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 15770,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 101.78452556299973,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 15769,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 77.89108317400003,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 233,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 13.435328671999997,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 232,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 13918
+      },
+      "batches": 232,
+      "splits": 0,
+      "peak": 1981,
+      "ready": 334,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 13448
+    },
+    {
+      "time": 1797312530264,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400300104,
+        "idle": 354708127
+      },
+      "freeMB": 2694,
+      "redisMs": 18.899,
+      "pgMs": 18.504,
+      "api": {
+        "cpu": 17.528,
+        "rssMB": 308.434,
+        "elu": 1,
+        "delayP99ms": 102.498,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 27
+      },
+      "worker": {
+        "cpu": 11.83,
+        "rssMB": 115.805,
+        "elu": 0.826,
+        "delayP99ms": 29.54,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 21
+      },
+      "publisher": {
+        "cpu": 4.229,
+        "rssMB": 118.676,
+        "elu": 0.124,
+        "delayP99ms": 20.152,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 658.9699462140044,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 16611,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 110.48890157199976,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 16610,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 86.53938739500005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 239,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 14.436397679999997,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 238,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 14686
+      },
+      "batches": 238,
+      "splits": 0,
+      "peak": 2053,
+      "ready": 139,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 14389
+    },
+    {
+      "time": 1797312531219,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400323427,
+        "idle": 354712285
+      },
+      "freeMB": 2726,
+      "redisMs": 2.288,
+      "pgMs": 3.573,
+      "api": {
+        "cpu": 18.495,
+        "rssMB": 318.879,
+        "elu": 1,
+        "delayP99ms": 62.325,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 68
+      },
+      "worker": {
+        "cpu": 12.574,
+        "rssMB": 116.348,
+        "elu": 0.834,
+        "delayP99ms": 21.791,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 34
+      },
+      "publisher": {
+        "cpu": 4.463,
+        "rssMB": 118.918,
+        "elu": 0.17,
+        "delayP99ms": 15.884,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 707.5047047800035,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 17774,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 117.97675358599976,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 17743,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 101.33574794400008,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 247,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 15.357135505999997,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 246,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 15710
+      },
+      "batches": 246,
+      "splits": 0,
+      "peak": 2163,
+      "ready": 96,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 15558
+    },
+    {
+      "time": 1797312532229,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400348429,
+        "idle": 354722382
+      },
+      "freeMB": 2729,
+      "redisMs": 4.005,
+      "pgMs": 6.277,
+      "api": {
+        "cpu": 19.586,
+        "rssMB": 341.809,
+        "elu": 1,
+        "delayP99ms": 32.358,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 95
+      },
+      "worker": {
+        "cpu": 13.345,
+        "rssMB": 115.598,
+        "elu": 0.772,
+        "delayP99ms": 25.035,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 47
+      },
+      "publisher": {
+        "cpu": 4.653,
+        "rssMB": 119.723,
+        "elu": 0.15,
+        "delayP99ms": 13.984,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 757.380277995005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 19523,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 127.64407696899981,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 19522,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 120.71792588300008,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 259,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 16.391033360999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 258,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 17246
+      },
+      "batches": 258,
+      "splits": 0,
+      "peak": 2405,
+      "ready": 244,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 16803
+    },
+    {
+      "time": 1797312533258,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400373644,
+        "idle": 354731724
+      },
+      "freeMB": 2767,
+      "redisMs": 7.507,
+      "pgMs": 9.539,
+      "api": {
+        "cpu": 20.963,
+        "rssMB": 370.379,
+        "elu": 1,
+        "delayP99ms": 37.487,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 14.11,
+        "rssMB": 116.805,
+        "elu": 0.762,
+        "delayP99ms": 24.789,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 29
+      },
+      "publisher": {
+        "cpu": 4.877,
+        "rssMB": 129.574,
+        "elu": 0.157,
+        "delayP99ms": 24.166,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 803.5961786770038,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 21276,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 136.23928339899945,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 21267,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 135.98898807600008,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 270,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 17.415595682,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 270,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 18654
+      },
+      "batches": 270,
+      "splits": 0,
+      "peak": 2623,
+      "ready": 492,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 18122
+    },
+    {
+      "time": 1797312534273,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400398571,
+        "idle": 354741179
+      },
+      "freeMB": 2687,
+      "redisMs": 6.327,
+      "pgMs": 25.304,
+      "api": {
+        "cpu": 22.267,
+        "rssMB": 372.008,
+        "elu": 1,
+        "delayP99ms": 57.868,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 38
+      },
+      "worker": {
+        "cpu": 14.844,
+        "rssMB": 115.609,
+        "elu": 0.715,
+        "delayP99ms": 31.457,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 30
+      },
+      "publisher": {
+        "cpu": 5.048,
+        "rssMB": 133.828,
+        "elu": 0.156,
+        "delayP99ms": 19.448,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 845.6079475320018,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 22788,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 144.37496194699952,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 22757,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 153.6309197900001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 281,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 18.239508207,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 280,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 20062
+      },
+      "batches": 280,
+      "splits": 0,
+      "peak": 2795,
+      "ready": 765,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 19245
+    },
+    {
+      "time": 1797312535229,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400421946,
+        "idle": 354749660
+      },
+      "freeMB": 2614,
+      "redisMs": 2.228,
+      "pgMs": 2.878,
+      "api": {
+        "cpu": 23.301,
+        "rssMB": 378.23,
+        "elu": 1,
+        "delayP99ms": 39.059,
+        "poolTimeouts": 0,
+        "busy": 10,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 15.556,
+        "rssMB": 117.293,
+        "elu": 0.727,
+        "delayP99ms": 27.083,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 2
+      },
+      "publisher": {
+        "cpu": 5.277,
+        "rssMB": 137.227,
+        "elu": 0.176,
+        "delayP99ms": 19.939,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 893.2594281120001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 24471,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 152.29574690399997,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 24442,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 172.47763109400006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 292,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 19.248411546999996,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 291,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 21470
+      },
+      "batches": 291,
+      "splits": 0,
+      "peak": 3010,
+      "ready": 1046,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 20381
+    },
+    {
+      "time": 1797312536272,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400447959,
+        "idle": 354756629
+      },
+      "freeMB": 2456,
+      "redisMs": 9.029,
+      "pgMs": 14.888,
+      "api": {
+        "cpu": 24.386,
+        "rssMB": 381.375,
+        "elu": 1,
+        "delayP99ms": 54.985,
+        "poolTimeouts": 0,
+        "busy": 2,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 16.337,
+        "rssMB": 130.395,
+        "elu": 0.771,
+        "delayP99ms": 25.674,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 22
+      },
+      "publisher": {
+        "cpu": 5.438,
+        "rssMB": 145.469,
+        "elu": 0.149,
+        "delayP99ms": 18.891,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 940.0610853200005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 25951,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 161.17814149600036,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 25941,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 191.29857962800006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 302,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 20.248033203,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 301,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 22750
+      },
+      "batches": 301,
+      "splits": 0,
+      "peak": 3202,
+      "ready": 1205,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 21505
+    },
+    {
+      "time": 1797312537265,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400471972,
+        "idle": 354760128
+      },
+      "freeMB": 2340,
+      "redisMs": 2.399,
+      "pgMs": 3.49,
+      "api": {
+        "cpu": 25.411,
+        "rssMB": 381.551,
+        "elu": 1,
+        "delayP99ms": 88.539,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 8
+      },
+      "worker": {
+        "cpu": 17.113,
+        "rssMB": 142.91,
+        "elu": 0.848,
+        "delayP99ms": 25.018,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 3
+      },
+      "publisher": {
+        "cpu": 5.616,
+        "rssMB": 149.336,
+        "elu": 0.144,
+        "delayP99ms": 17.334,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 983.3020670050008,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 27036,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 168.85601063100063,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 27005,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 208.33267626800006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 310,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 21.152796806999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 309,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 23774
+      },
+      "batches": 309,
+      "splits": 0,
+      "peak": 3301,
+      "ready": 1168,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 22551
+    },
+    {
+      "time": 1797312538261,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400496392,
+        "idle": 354765894
+      },
+      "freeMB": 2320,
+      "redisMs": 2.271,
+      "pgMs": 3.021,
+      "api": {
+        "cpu": 26.411,
+        "rssMB": 384.586,
+        "elu": 1,
+        "delayP99ms": 40.206,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 85
+      },
+      "worker": {
+        "cpu": 17.809,
+        "rssMB": 142.895,
+        "elu": 0.777,
+        "delayP99ms": 27.574,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 41
+      },
+      "publisher": {
+        "cpu": 5.799,
+        "rssMB": 150.281,
+        "elu": 0.172,
+        "delayP99ms": 25.149,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1025.428130010002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 28324,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 176.39886245500068,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 28313,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 230.58700528900005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 319,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 22.241938389999998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 318,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 24926
+      },
+      "batches": 318,
+      "splits": 0,
+      "peak": 3514,
+      "ready": 1188,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 23546
+    },
+    {
+      "time": 1797312539268,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400521189,
+        "idle": 354777378
+      },
+      "freeMB": 2413,
+      "redisMs": 2.045,
+      "pgMs": 3.287,
+      "api": {
+        "cpu": 27.503,
+        "rssMB": 386.883,
+        "elu": 1,
+        "delayP99ms": 35.389,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 68
+      },
+      "worker": {
+        "cpu": 18.324,
+        "rssMB": 142.063,
+        "elu": 0.523,
+        "delayP99ms": 20.185,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 36
+      },
+      "publisher": {
+        "cpu": 5.957,
+        "rssMB": 151.438,
+        "elu": 0.144,
+        "delayP99ms": 18.203,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1064.0222132410033,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 30140,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 183.76240206700004,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 30109,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 259.27968631000005,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 330,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 23.208088182,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 329,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 26334
+      },
+      "batches": 329,
+      "splits": 0,
+      "peak": 3905,
+      "ready": 1796,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 24323
+    },
+    {
+      "time": 1797312540267,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400545537,
+        "idle": 354785052
+      },
+      "freeMB": 2475,
+      "redisMs": 2.953,
+      "pgMs": 3.078,
+      "api": {
+        "cpu": 28.474,
+        "rssMB": 396.355,
+        "elu": 1,
+        "delayP99ms": 60.883,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 38
+      },
+      "worker": {
+        "cpu": 18.832,
+        "rssMB": 145.262,
+        "elu": 0.567,
+        "delayP99ms": 25.395,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 10
+      },
+      "publisher": {
+        "cpu": 6.121,
+        "rssMB": 155.469,
+        "elu": 0.131,
+        "delayP99ms": 21.316,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1107.4038109770022,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 31713,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 191.86317014500088,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 31682,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 284.56728896900006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 340,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 24.187266746000002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 339,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 27614
+      },
+      "batches": 339,
+      "splits": 0,
+      "peak": 4168,
+      "ready": 2260,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 25150
+    },
+    {
+      "time": 1797312541279,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400570209,
+        "idle": 354796521
+      },
+      "freeMB": 2598,
+      "redisMs": 1.828,
+      "pgMs": 2.617,
+      "api": {
+        "cpu": 29.576,
+        "rssMB": 418.496,
+        "elu": 1,
+        "delayP99ms": 30.261,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 8
+      },
+      "worker": {
+        "cpu": 19.375,
+        "rssMB": 144.426,
+        "elu": 0.551,
+        "delayP99ms": 24.756,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 46
+      },
+      "publisher": {
+        "cpu": 6.294,
+        "rssMB": 156.797,
+        "elu": 0.149,
+        "delayP99ms": 17.154,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1150.984670346999,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 33644,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 200.2473913830012,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 33613,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 313.850864074,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 352,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 25.172635284000002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 351,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 29150
+      },
+      "batches": 351,
+      "splits": 0,
+      "peak": 4533,
+      "ready": 2962,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 25973
+    },
+    {
+      "time": 1797312542266,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400594258,
+        "idle": 354808570
+      },
+      "freeMB": 2709,
+      "redisMs": 2.035,
+      "pgMs": 2.278,
+      "api": {
+        "cpu": 30.633,
+        "rssMB": 441.816,
+        "elu": 1,
+        "delayP99ms": 36.536,
+        "poolTimeouts": 0,
+        "busy": 2,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 19.905,
+        "rssMB": 143.488,
+        "elu": 0.535,
+        "delayP99ms": 25.248,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 55
+      },
+      "publisher": {
+        "cpu": 6.474,
+        "rssMB": 161.234,
+        "elu": 0.153,
+        "delayP99ms": 17.269,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1187.6166545430012,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 35658,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 206.84285958100142,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 35657,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 344.90994118099997,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 364,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 26.13479315,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 363,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 30686
+      },
+      "batches": 363,
+      "splits": 0,
+      "peak": 4973,
+      "ready": 3854,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 26773
+    },
+    {
+      "time": 1797312543299,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400620053,
+        "idle": 354820506
+      },
+      "freeMB": 2764,
+      "redisMs": 1.74,
+      "pgMs": 2.289,
+      "api": {
+        "cpu": 32.003,
+        "rssMB": 462.41,
+        "elu": 1,
+        "delayP99ms": 34.8,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 90
+      },
+      "worker": {
+        "cpu": 20.444,
+        "rssMB": 142.91,
+        "elu": 0.553,
+        "delayP99ms": 30.966,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 45
+      },
+      "publisher": {
+        "cpu": 6.642,
+        "rssMB": 162.59,
+        "elu": 0.136,
+        "delayP99ms": 17.203,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1227.0230984360046,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 37512,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 214.45840342100135,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 37503,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 378.43975109900003,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 377,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 27.163352510000003,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 376,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 32350
+      },
+      "batches": 376,
+      "splits": 0,
+      "peak": 5283,
+      "ready": 4551,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 27588
+    },
+    {
+      "time": 1797312544303,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400644523,
+        "idle": 354828084
+      },
+      "freeMB": 2932,
+      "redisMs": 7.093,
+      "pgMs": 8.878,
+      "api": {
+        "cpu": 33.013,
+        "rssMB": 466.602,
+        "elu": 1,
+        "delayP99ms": 34.603,
+        "poolTimeouts": 0,
+        "busy": 12,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 20.906,
+        "rssMB": 145.676,
+        "elu": 0.513,
+        "delayP99ms": 23.74,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 36
+      },
+      "publisher": {
+        "cpu": 6.763,
+        "rssMB": 163.551,
+        "elu": 0.114,
+        "delayP99ms": 17.203,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1268.808854376006,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 39198,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 221.94148241800144,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 39167,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 403.582234808,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 386,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 28.103952979,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 385,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 33502
+      },
+      "batches": 385,
+      "splits": 0,
+      "peak": 5707,
+      "ready": 5162,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 28268
+    },
+    {
+      "time": 1797312545305,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400669168,
+        "idle": 354838537
+      },
+      "freeMB": 3046,
+      "redisMs": 6.49,
+      "pgMs": 7.21,
+      "api": {
+        "cpu": 34.081,
+        "rssMB": 468.07,
+        "elu": 1,
+        "delayP99ms": 34.636,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 97
+      },
+      "worker": {
+        "cpu": 21.432,
+        "rssMB": 144.629,
+        "elu": 0.575,
+        "delayP99ms": 25.936,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 32
+      },
+      "publisher": {
+        "cpu": 6.952,
+        "rssMB": 167.773,
+        "elu": 0.15,
+        "delayP99ms": 20.939,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1307.6811584730062,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 40919,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 229.76114606900154,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 40918,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 441.71122190299997,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 398,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 29.131794204999995,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 397,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 35038
+      },
+      "batches": 397,
+      "splits": 0,
+      "peak": 6009,
+      "ready": 5750,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 29077
+    },
+    {
+      "time": 1797312546318,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400694283,
+        "idle": 354848599
+      },
+      "freeMB": 3075,
+      "redisMs": 3.874,
+      "pgMs": 4.946,
+      "api": {
+        "cpu": 35.156,
+        "rssMB": 471.414,
+        "elu": 1,
+        "delayP99ms": 35.881,
+        "poolTimeouts": 0,
+        "busy": 11,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 21.984,
+        "rssMB": 143.613,
+        "elu": 0.56,
+        "delayP99ms": 25.788,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 31
+      },
+      "publisher": {
+        "cpu": 7.1,
+        "rssMB": 168.859,
+        "elu": 0.128,
+        "delayP99ms": 16.359,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1350.898779688008,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 42760,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 237.87133809400135,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 42730,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 475.9889588329999,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 408,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 30.070588780999994,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 407,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 36318
+      },
+      "batches": 407,
+      "splits": 0,
+      "peak": 6452,
+      "ready": 6432,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 29820
+    },
+    {
+      "time": 1797312547331,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400719237,
+        "idle": 354859882
+      },
+      "freeMB": 3228,
+      "redisMs": 5.089,
+      "pgMs": 9.54,
+      "api": {
+        "cpu": 36.202,
+        "rssMB": 479.039,
+        "elu": 1,
+        "delayP99ms": 36.045,
+        "poolTimeouts": 0,
+        "busy": 3,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 22.573,
+        "rssMB": 142.77,
+        "elu": 0.585,
+        "delayP99ms": 26.903,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 44
+      },
+      "publisher": {
+        "cpu": 7.351,
+        "rssMB": 168.512,
+        "elu": 0.179,
+        "delayP99ms": 21.578,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1369.6852281210113,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 43992,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 240.81746358700198,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 43992,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 530.2630036879999,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 423,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 31.109604757999996,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 422,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 38238
+      },
+      "batches": 422,
+      "splits": 0,
+      "peak": 6525,
+      "ready": 7312,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 30619
+    },
+    {
+      "time": 1797312548338,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400743674,
+        "idle": 354872113
+      },
+      "freeMB": 3231,
+      "redisMs": 2.286,
+      "pgMs": 2.641,
+      "api": {
+        "cpu": 36.98,
+        "rssMB": 484.301,
+        "elu": 0.76,
+        "delayP99ms": 36.078,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 23.271,
+        "rssMB": 143.211,
+        "elu": 0.692,
+        "delayP99ms": 23.953,
+        "poolTimeouts": 0,
+        "busy": 30,
+        "connections": 32,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 7.536,
+        "rssMB": 169.828,
+        "elu": 0.161,
+        "delayP99ms": 16.523,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1370.749477274013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 44620,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 241.29976505000178,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 44620,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 593.6695511409998,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 442,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 32.092981140999996,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 441,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 40670
+      },
+      "batches": 441,
+      "splits": 0,
+      "peak": 6525,
+      "ready": 8730,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 31772
+    },
+    {
+      "time": 1797312549342,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400768007,
+        "idle": 354884115
+      },
+      "freeMB": 3218,
+      "redisMs": 1.922,
+      "pgMs": 2.83,
+      "api": {
+        "cpu": 37.354,
+        "rssMB": 484.16,
+        "elu": 0.332,
+        "delayP99ms": 30.163,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 23.937,
+        "rssMB": 144.055,
+        "elu": 0.671,
+        "delayP99ms": 24.117,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 2
+      },
+      "publisher": {
+        "cpu": 7.716,
+        "rssMB": 176.727,
+        "elu": 0.158,
+        "delayP99ms": 15.639,
+        "poolTimeouts": 0,
+        "busy": 1,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1370.750126177013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 44621,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 241.3274594840018,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 44621,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 652.3742815740001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 462,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 33.05598898500001,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 461,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 43230
+      },
+      "batches": 461,
+      "splits": 0,
+      "peak": 6525,
+      "ready": 10052,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 32988
+    },
+    {
+      "time": 1797312550424,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400795099,
+        "idle": 354895022
+      },
+      "freeMB": 3252,
+      "redisMs": 1.748,
+      "pgMs": 2.308,
+      "api": {
+        "cpu": 37.715,
+        "rssMB": 484.84,
+        "elu": 0.316,
+        "delayP99ms": 33.03,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 24.596,
+        "rssMB": 144.645,
+        "elu": 0.692,
+        "delayP99ms": 27.476,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 14
+      },
+      "publisher": {
+        "cpu": 7.866,
+        "rssMB": 186.316,
+        "elu": 0.127,
+        "delayP99ms": 15.499,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1370.750126177013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 44621,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 241.3274594840018,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 44621,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 675.2474099410002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 472,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 33.62223217800002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 472,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 44621
+      },
+      "batches": 472,
+      "splits": 0,
+      "peak": 6525,
+      "ready": 10435,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 34159
+    },
+    {
+      "time": 1797312550995,
+      "locks": {
+        "blocked": 0,
+        "tx": 0
+      },
+      "hostCpuMs": {
+        "total": 400809010,
+        "idle": 354897476
+      },
+      "freeMB": 3349,
+      "redisMs": 12.415,
+      "pgMs": 16.27,
+      "api": {
+        "cpu": 38.24,
+        "rssMB": 442.988,
+        "elu": 0.835,
+        "delayP99ms": 30.261,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 32,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 24.937,
+        "rssMB": 142.895,
+        "elu": 0.549,
+        "delayP99ms": 22.577,
+        "poolTimeouts": 0,
+        "busy": 32,
+        "connections": 32,
+        "waiting": 27
+      },
+      "publisher": {
+        "cpu": 7.961,
+        "rssMB": 187.09,
+        "elu": 0.115,
+        "delayP99ms": 17.793,
+        "poolTimeouts": 0,
+        "busy": 0,
+        "connections": 1,
+        "waiting": 0
+      },
+      "diagnostics": {
+        "swiftcart_checkout_stage_seconds_sum{stage=\"lookup\"}": 1370.750126177013,
+        "swiftcart_checkout_stage_seconds_count{stage=\"lookup\"}": 44621,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"admission\"}": 241.3274594840018,
+        "swiftcart_checkout_stage_seconds_count{stage=\"admission\"}": 44621,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"oldest_wait\"}": 675.2474099410002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"oldest_wait\"}": 472,
+        "swiftcart_checkout_stage_seconds_sum{stage=\"commit\"}": 33.62223217800002,
+        "swiftcart_checkout_stage_seconds_count{stage=\"commit\"}": 472,
+        "swiftcart_http_total{route=\"/checkout\",status=\"202\"}": 44621
+      },
+      "batches": 472,
+      "splits": 0,
+      "peak": 6525,
+      "ready": 10435,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 34648
+    }
+  ],
+  "commit": "cdb253046dc509461915babb0d72bafee3520596"
+}

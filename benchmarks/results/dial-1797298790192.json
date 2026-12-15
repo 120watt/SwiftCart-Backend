@@ -1,0 +1,92 @@
+[
+  {
+    "backlog": 511,
+    "cpu": 24,
+    "fresh": false,
+    "exit": 99,
+    "attempts": 2000,
+    "errors": [
+      733,
+      479
+    ],
+    "refused": [
+      733,
+      479
+    ]
+  },
+  {
+    "backlog": 511,
+    "cpu": 1,
+    "fresh": false,
+    "exit": 0,
+    "attempts": 2000,
+    "errors": [
+      0,
+      0
+    ],
+    "refused": [
+      0,
+      0
+    ]
+  },
+  {
+    "backlog": 511,
+    "cpu": 24,
+    "fresh": true,
+    "exit": 99,
+    "attempts": 2000,
+    "errors": [
+      740,
+      633
+    ],
+    "refused": [
+      740,
+      633
+    ]
+  },
+  {
+    "backlog": 8192,
+    "cpu": 24,
+    "fresh": false,
+    "exit": 99,
+    "attempts": 2000,
+    "errors": [
+      737,
+      455
+    ],
+    "refused": [
+      737,
+      455
+    ]
+  },
+  {
+    "backlog": 8192,
+    "cpu": 1,
+    "fresh": false,
+    "exit": 0,
+    "attempts": 2000,
+    "errors": [
+      0,
+      0
+    ],
+    "refused": [
+      0,
+      0
+    ]
+  },
+  {
+    "backlog": 8192,
+    "cpu": 24,
+    "fresh": true,
+    "exit": 99,
+    "attempts": 2000,
+    "errors": [
+      673,
+      659
+    ],
+    "refused": [
+      673,
+      659
+    ]
+  }
+]

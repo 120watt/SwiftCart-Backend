@@ -1,0 +1,48 @@
+
+
+  █ THRESHOLDS 
+
+    accepted
+    ✓ 'count>0' count=1978
+
+    unexpected_rate
+    ✗ 'rate<0.01' rate=16.50%
+
+    workload_requests
+    ✓ 'count>0' count=2369
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    accepted.......................: 1978   150.101209/s
+    accepted_ms....................: avg=4.33s min=116.75ms p(50)=5.01s p(90)=5.79s p(95)=6.48s p(99)=6.99s max=7.31s
+    checkout_attempts..............: 2369   179.772378/s
+    checkout_wall_ms...............: avg=4.56s min=117ms    p(50)=5.23s p(90)=6.11s p(95)=6.46s p(99)=6.99s max=7.32s
+    stock_rejected.................: 0      0/s
+    timed_connects.................: 1000   75.885343/s
+    unexpected.....................: 391    29.671169/s
+    unexpected_http................: 391    29.671169/s
+    unexpected_rate................: 16.50% 391 out of 2369
+    workload_ms....................: avg=4.54s min=116.75ms p(50)=5.23s p(90)=6.11s p(95)=6.46s p(99)=6.99s max=7.31s
+    workload_requests..............: 2369   179.772378/s
+
+    HTTP
+    http_req_duration..............: avg=4.54s min=1.16ms   p(50)=5.23s p(90)=6.11s p(95)=6.46s p(99)=6.99s max=7.31s
+      { expected_response:true }...: avg=4.33s min=1.16ms   p(50)=5s    p(90)=5.79s p(95)=6.48s p(99)=6.99s max=7.31s
+    http_req_failed................: 16.49% 391 out of 2370
+    http_reqs......................: 2370   179.848264/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.56s min=117.69ms p(50)=5.23s p(90)=6.11s p(95)=6.46s p(99)=7s    max=7.32s
+    iterations.....................: 2369   179.772378/s
+    vus............................: 51     min=51          max=1000
+    vus_max........................: 1000   min=1000        max=1000
+
+    NETWORK
+    data_received..................: 2.4 MB 184 kB/s
+    data_sent......................: 1.0 MB 80 kB/s
+
+
+
+time="2026-12-15T01:39:08Z" level=error msg="thresholds on metrics 'unexpected_rate' have been crossed"

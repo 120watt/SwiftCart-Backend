@@ -41,13 +41,15 @@ export const config = {
   rateLimit: num("RATE_LIMIT", 600, 1, 10000000),
   cache: z.enum(["true", "false"]).parse(env.CACHE ?? "true") === "true",
   host: env.BIND_HOST ?? "127.0.0.1",
+  backlog: num("LISTEN_BACKLOG", 511),
   apiPort: num("API_PORT", 3100),
   workerPort: num("WORKER_PORT", 3101),
   publisherPort: num("PUBLISHER_PORT", 3102),
   admission: z.enum(["redis", "postgres"]).parse(env.ADMISSION ?? "redis"),
   processing: z.enum(["async", "sync"]).parse(env.PROCESSING ?? "async"),
   reservationMs: num("RESERVATION_MS", 15000, 1, 300000),
-  prefetch: num("PREFETCH", 8, 1, 256),
+  batchSize: num("CHECKOUT_BATCH_SIZE", 32, 1, 128),
+  prefetch: num("PREFETCH", 64, 1, 256),
   paymentMs: num("PAYMENT_MS", 30, 0),
   failureRate: rate("FAILURE_RATE"),
   transientRate: rate("TRANSIENT_RATE"),
@@ -150,6 +152,10 @@ function histogram(name: string, ...labelNames: string[]) {
     registers,
   });
 }
+export const checkoutStage = histogram("checkout_stage", "stage");
+export const checkoutErrors = counter("checkout_failures", "reason");
+export const checkoutBatches = counter("checkout_batches", "result");
+export const poolTimeouts = counter("pg_timeouts");
 export const cacheReads = counter("cache", "result"),
   finalized = counter("finalized", "status"),
   deliveries = counter("deliveries", "result"),
@@ -163,6 +169,7 @@ const requests = counter("http", "route", "status"),
   peak = gauge("peak_inflight"),
   errors = counter("http_errors", "status");
 const connections = gauge("pg_connections"),
+  busy = gauge("pg_busy"),
   waiting = gauge("pg_waiting"),
   elu = gauge("event_loop_utilization"),
   loopP99 = gauge("loop_delay_p99_seconds");
@@ -197,6 +204,7 @@ export const metricsMiddleware: RequestHandler = (req, res, next) => {
 export async function metrics() {
   connections.set(pool.totalCount);
   waiting.set(pool.waitingCount);
+  busy.set(pool.totalCount - pool.idleCount);
   elu.set(performance.eventLoopUtilization(base).utilization || 0);
   base = performance.eventLoopUtilization();
   loopP99.set(delay.percentile(99) / 1e9);

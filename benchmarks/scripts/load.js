@@ -42,6 +42,11 @@ const tokens = new SharedArray('synthetic users', () => {
 
 const accepted = new Counter('accepted');
 const acceptedMs = new Trend('accepted_ms', true);
+const dialFailures = new Counter('tcp_refused');
+const otherNetwork = new Counter('other_transport_errors');
+const httpErrors = new Counter('unexpected_http');
+const connects = new Counter('timed_connects');
+const wall = new Trend('checkout_wall_ms',true);
 const attempts = new Counter('checkout_attempts');
 const rejected = new Counter('stock_rejected');
 const unexpected = new Counter('unexpected');
@@ -120,13 +125,21 @@ const expectedCheckout = flash ? http.expectedStatuses(202, 409) : http.expected
 function buy(headers, run) {
   const key = run + '-' + exec.scenario.iterationInTest;
   attempts.add(1);
+  const begin = Date.now();
   const response = http.post(api + '/checkout', JSON.stringify({ productId, quantity: 1, expectedPrice: price }), {
     headers: { ...headers, 'Idempotency-Key': key },
     responseCallback: expectedCheckout, tags: { name: 'checkout' },
   });
+  wall.add(Date.now() - begin);
+  if (response.timings.connecting > 0) connects.add(1);
+  if (response.status === 0) {
+    if (response.error_code === 1212 || /actively refused|connection refused/i.test(response.error || '')) dialFailures.add(1);
+    else otherNetwork.add(1);
+  }
   const order = parse(response);
   const ok = response.status === 202 && Number.isInteger(order?.id) && order.id > 0 && order.replayed === false;
   const soldOut = response.status === 409 && order?.error === 'OUT_OF_STOCK';
+  if (response.status && !ok && !(flash && soldOut)) httpErrors.add(1);
   record(response, ok || (flash && soldOut));
   accepted.add(ok ? 1 : 0);
   rejected.add(soldOut ? 1 : 0);

@@ -1,5 +1,7 @@
 # Checkout architecture
 
+The asynchronous Redis path now groups waiting requests for the same product and price. Each keeps a distinct order, hold and outbox row. On a partial match the transaction rolls back before trying individual orders. See [batching and confirmation](checkout-performance.md#what-changed).
+
 Swift Cart sells a fixed quantity of one product per checkout. A cart is an editable list for browsing and pricing. A purchase names its product, quantity and expected unit price explicitly. This keeps contention on one stock row and lets a retry describe the same purchase even after the cart changes. A multi-product atomic checkout would need an immutable cart version and a consistent lock order across products.
 
 ```mermaid

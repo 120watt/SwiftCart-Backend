@@ -10,11 +10,27 @@ import {
   logger,
   metrics,
   metricsMiddleware,
+  poolTimeouts,
+  checkoutErrors,
   ready,
 } from "./infra.js";
 
-const errors: ErrorRequestHandler = (error, _req, res, next) => {
+const errors: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
+  if (req.route?.path === "/checkout") {
+    const code = error instanceof HttpError ? error.code : "";
+    checkoutErrors.inc({
+      reason: [
+        "CHECKOUT_BUSY",
+        "RESERVATION_UNAVAILABLE",
+        "OUT_OF_STOCK",
+        "PRICE_CHANGED",
+        "IDEMPOTENCY_CONFLICT",
+      ].includes(code)
+        ? code
+        : "OTHER",
+    });
+  }
   if (error instanceof HttpError) {
     res.status(error.status).json({ error: error.code });
   } else if (
@@ -26,6 +42,8 @@ const errors: ErrorRequestHandler = (error, _req, res, next) => {
   } else if (error.status === 413 || error.status === 415) {
     res.status(error.status).json({ error: "INVALID_BODY" });
   } else {
+    if (error.message === "timeout exceeded when trying to connect")
+      poolTimeouts.inc();
     // Ignore raw exception messages and SQL parameters, which may contain credentials.
     logger.error(
       { requestId: res.locals.requestId, code: error.code, name: error.name },

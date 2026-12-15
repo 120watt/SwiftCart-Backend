@@ -1,0 +1,46 @@
+
+
+  █ THRESHOLDS 
+
+    accepted
+    ✓ 'count>0' count=39564
+
+    unexpected_rate
+    ✓ 'rate<0.01' rate=0.00%
+
+    workload_requests
+    ✓ 'count>0' count=39564
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    accepted.......................: 39564 1194.976563/s
+    accepted_ms....................: avg=3.93s min=200.55ms p(50)=3.92s p(90)=4.34s p(95)=6.9s  p(99)=10.86s max=11.69s
+    checkout_attempts..............: 39564 1194.976563/s
+    checkout_wall_ms...............: avg=3.95s min=202ms    p(50)=3.92s p(90)=4.35s p(95)=7.03s p(99)=10.92s max=11.69s
+    stock_rejected.................: 0     0/s
+    timed_connects.................: 5000  151.018168/s
+    unexpected.....................: 0     0/s
+    unexpected_rate................: 0.00% 0 out of 39564
+    workload_ms....................: avg=3.93s min=200.55ms p(50)=3.92s p(90)=4.34s p(95)=6.9s  p(99)=10.86s max=11.69s
+    workload_requests..............: 39564 1194.976563/s
+
+    HTTP
+    http_req_duration..............: avg=3.93s min=833.2µs  p(50)=3.92s p(90)=4.34s p(95)=6.9s  p(99)=10.86s max=11.69s
+      { expected_response:true }...: avg=3.93s min=833.2µs  p(50)=3.92s p(90)=4.34s p(95)=6.9s  p(99)=10.86s max=11.69s
+    http_req_failed................: 0.00% 0 out of 39565
+    http_reqs......................: 39565 1195.006766/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.95s min=202.97ms p(50)=3.92s p(90)=4.35s p(95)=7.12s p(99)=11.03s max=11.86s
+    iterations.....................: 39564 1194.976563/s
+    vus............................: 936   min=936        max=5000
+    vus_max........................: 5000  min=5000       max=5000
+
+    NETWORK
+    data_received..................: 41 MB 1.2 MB/s
+    data_sent......................: 18 MB 531 kB/s
+
+
+

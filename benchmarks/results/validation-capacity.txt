@@ -1,0 +1,22 @@
+Local verification on bc412ba CHECKOUT_BATCH_SIZE=128 PREFETCH=96 POOL_SIZE=32
+build exit 0
+typecheck exit 0
+lint exit 0
+format-check exit 0
+All matched files use Prettier code style!
+test:unit exit 0
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Duration  502ms (import 85%, transform 11%, setup 2%, worker 1%, tests 1%)
+test:integration exit 0
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Duration  6.30s (tests 76%, import 16%, transform 7%)
+test:concurrency exit 0
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Duration  7.43s (tests 90%, import 9%)
+test:recovery exit 0
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Duration  3.75s (tests 89%, import 9%, transform 1%)

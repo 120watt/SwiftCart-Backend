@@ -1,0 +1,19 @@
+{
+  "suite": "stress",
+  "runtime": "win",
+  "started": "2026-12-15T01:36:50.253Z",
+  "commit": "d1749206136e26cff7a5f8b417617d857fefb6d9",
+  "node": "v26.15.0",
+  "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "platform": "win32 10.0.26300",
+  "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M           ",
+  "logical": 24,
+  "ram": 24823836672,
+  "docker": "29.10.1 24 12072218624",
+  "pg": "PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "redis": "7.4.12",
+  "rabbit": "4.4.1",
+  "users": "10008",
+  "products": "1087",
+  "orders": "71752"
+}

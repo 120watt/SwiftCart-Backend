@@ -45,6 +45,33 @@ async function mockPayment(order: Order, attempt: number) {
     : "CONFIRMED";
 }
 
+// The row lock serializes redelivery with cancellation and other finalizers.
+// A missing HELD row leaves every write empty. A failed insert rolls back the
+// entire statement. Declines still use finish() to return stock transactionally.
+async function confirm(id: number) {
+  const {
+    rows: [result],
+  } = await pool.query<{ claimed: boolean; paid: boolean }>(
+    `WITH owned AS (
+     SELECT id FROM orders WHERE id=$1 AND status='PROCESSING' FOR UPDATE
+   ), consumed AS (
+     UPDATE inventory_reservations r SET status='CONSUMED' FROM owned
+     WHERE r.order_id=owned.id AND r.status='HELD' RETURNING r.order_id
+   ), done AS (
+     UPDATE orders o SET status='CONFIRMED',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+     FROM consumed c WHERE o.id=c.order_id RETURNING o.id
+   ), payment AS (
+     INSERT INTO payment_attempts(order_id,outcome) SELECT id,'CONFIRMED' FROM done RETURNING order_id
+   ), marker AS (
+     INSERT INTO processed_events(order_id) SELECT order_id FROM payment RETURNING order_id
+   )
+   SELECT EXISTS(SELECT 1 FROM owned) AS claimed, EXISTS(SELECT 1 FROM marker) AS paid`,
+    [id],
+  );
+  if (result.claimed && !result.paid) throw Error("Missing held reservation");
+  return result.paid;
+}
+
 export async function processOrder(id: number, attempt = 0): Promise<void> {
   const started = performance.now();
   // The first delivery claims PENDING. Redelivery must also resume PROCESSING after a crash.
@@ -70,22 +97,26 @@ export async function processOrder(id: number, attempt = 0): Promise<void> {
 
   // Never hold a connection or row lock while waiting for payment.
   const outcome = await mockPayment(order, attempt);
-  const changed = await transaction(async (client) => {
-    const locked = await client.query(
-      "SELECT status FROM orders WHERE id=$1 FOR UPDATE",
-      [id],
-    );
-    if (locked.rows[0]?.status !== "PROCESSING") return false;
-    await client.query(
-      "INSERT INTO payment_attempts(order_id,outcome) VALUES($1,$2)",
-      [id, outcome],
-    );
-    await finish(client, id, outcome);
-    await client.query("INSERT INTO processed_events(order_id) VALUES($1)", [
-      id,
-    ]);
-    return true;
-  });
+  const changed =
+    outcome === "CONFIRMED"
+      ? await confirm(id)
+      : await transaction(async (client) => {
+          const locked = await client.query(
+            "SELECT status FROM orders WHERE id=$1 FOR UPDATE",
+            [id],
+          );
+          if (locked.rows[0]?.status !== "PROCESSING") return false;
+          await client.query(
+            "INSERT INTO payment_attempts(order_id,outcome) VALUES($1,$2)",
+            [id, outcome],
+          );
+          await finish(client, id, outcome);
+          await client.query(
+            "INSERT INTO processed_events(order_id) VALUES($1)",
+            [id],
+          );
+          return true;
+        });
   if (!changed) {
     deliveries.inc({ result: "duplicate_or_cancelled" });
     return;

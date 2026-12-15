@@ -7,10 +7,12 @@ import {
   HttpError,
   logger,
   checkouts,
+  checkoutStage,
   reservations,
   redis,
 } from "./infra.js";
 import { reserve, release, syncStock } from "./reservations.js";
+import { enqueue } from "./checkout-batch.js";
 import { processOrder } from "./processing.js";
 export { syncStock };
 type Result = { id: number; status: string; replayed: boolean };
@@ -99,15 +101,34 @@ async function accept(
   const useRedis = config.admission === "redis";
   const priorSql =
     "SELECT id,status,product_id,quantity,unit_price FROM orders WHERE user_id=$1 AND idempotency_key=$2";
+  const endLookup = checkoutStage.startTimer({ stage: "lookup" });
   const prior = (await pool.query<Prior>(priorSql, [user, key])).rows[0];
+  endLookup();
   if (prior) return replay(prior, product, qty, price);
-  if (useRedis && !(await reserve(product, id, qty))) {
+  const endReserve = checkoutStage.startTimer({ stage: "admission" });
+  const admitted = !useRedis || (await reserve(product, id, qty));
+  endReserve();
+  if (!admitted) {
     checkouts.inc({ result: "stock_rejected" });
     throw new HttpError(409, "OUT_OF_STOCK");
   }
   let snapshot: { available: number; revision: string } | undefined;
   let result: Result;
   try {
+    if (useRedis && config.processing === "async" && config.batchSize > 1) {
+      const orderId = await enqueue(product, price, {
+        user_id: user,
+        idempotency_key: key,
+        request_id: requestId,
+        quantity: qty,
+        hold: id,
+      });
+      if (orderId !== undefined) {
+        checkouts.inc({ result: "accepted" });
+        reservations.inc({ mode: config.admission });
+        return { id: orderId, status: "PENDING", replayed: false };
+      }
+    }
     result = await transaction(async (c) => {
       // Pass each write's RETURNING rows to the next. A conflict produces no
       // candidate, and a failed debit produces no reservation or outbox event.

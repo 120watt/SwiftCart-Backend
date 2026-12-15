@@ -1,5 +1,7 @@
 # Local performance report
 
+For the later capacity work and matched 1,000-VU trials, see the [checkout investigation](checkout-performance.md).
+
 ## Scope and environment
 
 Captured on 15 December 2026 in India, beginning on 14 December UTC. The [generated measurement tables](../benchmarks/results/summary.md) link every trial to its original k6 summary export, terminal output, application configuration, service samples and SQL reconciliation. A green run means the script thresholds and row-count checks passed. It does not mean a latency or scheduled-rate target was met.
@@ -101,7 +103,7 @@ For bursts like these, set `PREFETCH=16` to favor completion time. The trade-off
 
 The [full summary](../benchmarks/results/summary.md) covers 61 measured local k6 trials. All passed their configured HTTP and SQL assertions. Neither of the two arrival-rate trials sustained all scheduled starts. The p95 goal was met in some scenarios only. The nine k6 flash runs each recorded 100 accepted and confirmed purchases, 900 expected stock rejections and no held orders at the end. No 500–10,000 VU stages or long-duration endurance run were attempted. The [post-run reconciliation](../benchmarks/results/reconciliation.json) found no unresolved orders, inventory differences, reservation differences or payment mismatches. Its repeated-publication count includes intentional recovery tests.
 
-Use [the setup and commands](../README.md#reproduce-the-experiments) with a fresh large seed. To reproduce the original or revised build exactly, clone the repository into a separate directory, select the corresponding revision before installing and use the runner from that revision against a dedicated local stack. The current runner also exercises all scenarios on the current source. Use `npm run report` on the feature branch to derive tables from local exports. Warm-ups, synthetic tokens and verbose process logs stay in ignored `.local/`. The checked-in evidence retains k6 summary JSON and terminal output. Individual request bodies and per-request traces are excluded.
+Use [the setup and commands](../README.md#reproduce-a-run) with a fresh large seed. To reproduce the original or revised build exactly, clone the repository into a separate directory, select the corresponding revision before installing and use the runner from that revision against a dedicated local stack. The current runner also exercises all scenarios on the current source. Use `npm run report` on the feature branch to derive tables from local exports. Warm-ups, synthetic tokens and verbose process logs stay in ignored `.local/`. The checked-in evidence retains k6 summary JSON and terminal output. Individual request bodies and per-request traces are excluded.
 
 [The test log](../benchmarks/results/tests.txt) records 23 passing tests, including the repeated oversell checks, worker restart and SQL rollback. V8 reported 90.9% line coverage of the modules included in that test run. It excludes standalone runners that were exercised outside the instrumented test process. [The Postman record](../benchmarks/results/postman.json) covers an independent run with the worker stopped.
 
