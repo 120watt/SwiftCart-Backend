@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, CopyCheck, RotateCcw, ShieldAlert } from "lucide-react";
 import { api, ApiError, type CheckoutResponse } from "../lib/apiClient";
 import { formatInr, generateIdempotencyKey } from "../lib/format";
-import { useAuthSession } from "../lib/authStore";
+import { getAuthSession, useAuthSession } from "../lib/authStore";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { OrderStatusBadge } from "../components/StatusBadges";
 
@@ -44,7 +44,8 @@ export function LabIdempotencyPage() {
     qty: number,
   ): Promise<AttemptSnapshot> {
     if (!product) throw new Error("Product not loaded");
-    const payload = {
+    if (!session || session !== getAuthSession()) throw new Error("Session changed");
+    const payload = first ? { ...first.payload, quantity: qty } : {
       productId: product.id,
       quantity: qty,
       expectedPrice: product.price,
@@ -212,7 +213,7 @@ export function LabIdempotencyPage() {
               value={quantity}
               disabled={busy || first !== null}
               onChange={(e) =>
-                setQuantity(Math.min(100, Math.max(1, Number(e.target.value) || 1)))
+                setQuantity(Math.min(100, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))
               }
             />
           </label>
@@ -278,7 +279,7 @@ export function LabIdempotencyPage() {
           <button
             type="button"
             className="btn btn-accent"
-            disabled={!session || !product || busy || !first}
+            disabled={!session || !product || busy || !(first?.response || replay?.response)}
             onClick={runConflict}
           >
             <ShieldAlert size={14} /> 3. Test Changed Payload (Qty{" "}

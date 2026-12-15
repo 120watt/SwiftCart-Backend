@@ -106,6 +106,7 @@ export function AccountPage() {
     setStatusMessage(null);
     setBusy(true);
     try {
+      setPassword("");
       const unique =
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? crypto.randomUUID().slice(0, 8)
@@ -134,6 +135,8 @@ export function AccountPage() {
 
   function handleLogout() {
     clearAuthSession();
+    setPassword("");
+    setEmail("");
     setStatusMessage("Signed out. In-memory bearer token cleared.");
     queryClient.removeQueries({ queryKey: ["cart"] });
     queryClient.removeQueries({ queryKey: ["orders"] });
@@ -175,7 +178,7 @@ export function AccountPage() {
               <ShieldCheck size={18} color="var(--primary)" />
               <h2 className="panel-title">Active Session</h2>
             </div>
-            <button type="button" className="btn btn-danger btn-sm" onClick={handleLogout}>
+            <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={handleLogout}>
               <LogOut size={14} /> Sign Out
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { clearInspectedRequests } from "./inspectorStore";
 import { useSyncExternalStore } from "react";
 
 export type UserRole = "customer" | "admin";
@@ -22,7 +23,17 @@ let currentSession: AuthSession | null = null;
 let labAccounts: SyntheticLabAccount[] = [];
 const listeners = new Set<() => void>();
 
+let expiryTimer: ReturnType<typeof setTimeout> | undefined;
 function emit() {
+  clearTimeout(expiryTimer);
+  const deadline = Math.min(currentSession?.expiresAtMs ?? Infinity,
+    ...labAccounts.map((a) => a.expiresAtMs ?? Infinity));
+  if (Number.isFinite(deadline)) {
+    expiryTimer = setTimeout(() => {
+      getAuthSession();
+      getLabAccounts();
+    }, Math.max(0, deadline - Date.now()));
+  }
   for (const listener of listeners) listener();
 }
 
@@ -40,6 +51,7 @@ export function decodeJwtExpiryMs(token: string): number | null {
 }
 
 export function setAuthSession(session: Omit<AuthSession, "expiresAtMs">) {
+  if (currentSession) clearAuthSession();
   currentSession = {
     ...session,
     expiresAtMs: decodeJwtExpiryMs(session.token),
@@ -49,16 +61,17 @@ export function setAuthSession(session: Omit<AuthSession, "expiresAtMs">) {
 
 export function clearAuthSession() {
   currentSession = null;
+  labAccounts = [];
+  clearInspectedRequests();
   emit();
 }
 
 export function getAuthSession(): AuthSession | null {
   if (
-    currentSession?.expiresAtMs &&
+    currentSession?.expiresAtMs != null &&
     Date.now() >= currentSession.expiresAtMs
   ) {
-    currentSession = null;
-    emit();
+    clearAuthSession();
   }
   return currentSession;
 }
@@ -83,7 +96,7 @@ export function clearLabAccounts() {
 export function getLabAccounts(): SyntheticLabAccount[] {
   const now = Date.now();
   const valid = labAccounts.filter(
-    (a) => !a.expiresAtMs || now < a.expiresAtMs,
+    (a) => a.expiresAtMs === null || now < a.expiresAtMs,
   );
   if (valid.length !== labAccounts.length) {
     labAccounts = valid;

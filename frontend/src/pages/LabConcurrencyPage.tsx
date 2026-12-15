@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { pollOrder, waitForPoll } from "../lib/orderPolling";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Play, Square, UserPlus, Users } from "lucide-react";
@@ -14,6 +15,8 @@ import {
 import { api, ApiError, type OrderStatus } from "../lib/apiClient";
 import {
   addLabAccount,
+  getLabAccounts,
+  getAuthSession,
   clearLabAccounts,
   useAuthSession,
   useLabAccounts,
@@ -83,14 +86,14 @@ export function LabConcurrencyPage() {
   const [pollingFinal, setPollingFinal] = useState(false);
   const [runError, setRunError] = useState<unknown>(null);
   const [result, setResult] = useState<BurstResult | null>(null);
-  const abortRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      abortRef.current = true;
+      abortRef.current?.abort();
     };
   }, []);
 
@@ -123,7 +126,9 @@ export function LabConcurrencyPage() {
         const email = `lab-${suffix}@example.test`;
         const password = `synth-${crypto.randomUUID()}`;
         const reg = await api.register(email, password, "lab");
+        if (!mountedRef.current) return;
         const login = await api.login(reg.data.email, password, "lab");
+        if (!mountedRef.current) return;
         addLabAccount({
           id: login.data.id,
           email: reg.data.email,
@@ -141,20 +146,9 @@ export function LabConcurrencyPage() {
   async function handleRunBurst() {
     if (running || !selectedProduct) return;
 
-    const accounts =
-      accountMode === "pool" && labAccounts.length > 0
-        ? labAccounts
-        : session
-          ? [
-              {
-                id: session.id,
-                email: session.email,
-                role: session.role,
-                token: session.token,
-                expiresAtMs: session.expiresAtMs,
-              },
-            ]
-          : [];
+    const accounts = accountMode === "pool"
+      ? getLabAccounts()
+      : session && getAuthSession() === session ? [session] : [];
 
     if (accounts.length === 0) {
       setRunError(
@@ -165,7 +159,9 @@ export function LabConcurrencyPage() {
       return;
     }
 
-    abortRef.current = false;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const signal = controller.signal;
     setRunning(true);
     setRunError(null);
     setResult(null);
@@ -173,11 +169,16 @@ export function LabConcurrencyPage() {
     try {
       const beforeSnap = await api.getProduct(selectedProduct.id, "lab");
       const freshProduct = beforeSnap.data;
-      const runTag = crypto.randomUUID().slice(0, 8);
+      if (signal.aborted || !mountedRef.current) return;
+      if (beforeSnap.remainingRequests !== undefined &&
+          beforeSnap.remainingRequests < concurrency + accounts.length + 20) {
+        throw new Error("Insufficient shared API quota for this burst and polling. Wait for the next rate window.");
+      }
+      const runTag = crypto.randomUUID();
       const started = performance.now();
 
       const tasks = Array.from({ length: concurrency }, async (_, idx) => {
-        if (abortRef.current) return null;
+        if (signal.aborted) return null;
         const acct = accounts[idx % accounts.length];
         const key = `lab-${runTag}-${idx}`;
         const t0 = performance.now();
@@ -250,7 +251,7 @@ export function LabConcurrencyPage() {
           accountMode === "pool" && labAccounts.length > 0 ? "pool" : "single",
         distinctAccounts: new Set(settled.map((r) => r.accountId)).size,
         attempted: settled.length,
-        aborted: abortRef.current,
+        aborted: signal.aborted,
         accepted: acceptedRows.length,
         outOfStock,
         otherErrors,
@@ -265,93 +266,59 @@ export function LabConcurrencyPage() {
           : null,
         rows: settled,
       };
+      if (!mountedRef.current) return;
       setResult(initialResult);
-      setRunning(false);
 
-      // Poll accepted orders efficiently via GET /api/v1/orders (1 call per account
-      // instead of N individual /orders/:id calls) to stay well below the 600/min API limit.
-      if (acceptedRows.length > 0 && mountedRef.current) {
+      if (acceptedRows.length && !signal.aborted) {
         setPollingFinal(true);
-        const tokenByAcct = new Map(accounts.map((a) => [a.id, a.token]));
-        const latestStatus = new Map<number, OrderStatus>();
-        const accountsWithPending = new Set<number>();
-        for (const r of acceptedRows) {
-          if (r.orderId && r.initialStatus) {
-            latestStatus.set(r.orderId, r.initialStatus);
-            if (r.initialStatus === "PENDING" || r.initialStatus === "PROCESSING") {
-              accountsWithPending.add(r.accountId);
-            }
-          }
+        const budget = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+        const pending = new Map(acceptedRows.map((r) => [r.orderId!, r.accountId]));
+        const latest = new Map<number, OrderStatus>();
+        function observe(id: number, status: OrderStatus) {
+          if (!pending.has(id)) return;
+          latest.set(id, status);
+          if (status !== "PENDING" && status !== "PROCESSING") pending.delete(id);
         }
-
-        const deadline = Date.now() + 15_000;
-        while (
-          Date.now() < deadline &&
-          !abortRef.current &&
-          mountedRef.current
-        ) {
-          const activeAccounts = Array.from(accountsWithPending).filter(
-            (acctId) =>
-              acceptedRows.some(
-                (r) =>
-                  r.accountId === acctId &&
-                  (latestStatus.get(r.orderId!) === "PENDING" ||
-                    latestStatus.get(r.orderId!) === "PROCESSING"),
-              ),
-          );
-
-          if (activeAccounts.length === 0) break;
-
-          await Promise.all(
-            activeAccounts.map(async (acctId) => {
-              const token = tokenByAcct.get(acctId);
-              if (!token) return;
-              try {
-                const res = await fetch("/api/v1/orders?page=1&limit=100", {
-                  headers: { Authorization: `Bearer ${token}` },
-                  signal: AbortSignal.timeout(4000),
-                });
-                if (!res.ok) return;
-                const page = (await res.json()) as {
-                  items?: Array<{ id: number; status: OrderStatus }>;
-                };
-                for (const item of page.items ?? []) {
-                  if (latestStatus.has(item.id)) {
-                    latestStatus.set(item.id, item.status);
-                  }
-                }
-              } catch {
-                // Ignore transient read failure while polling.
+        for (const r of acceptedRows) observe(r.orderId!, r.initialStatus!);
+        try {
+          while (pending.size) {
+            for (const { id, token } of accounts) {
+              const ids = [...pending].filter(([, owner]) => owner === id);
+              if (!ids.length) continue;
+              const page = await pollOrder(budget, () => api.listOrders(1, 100, budget, token));
+              const seen = new Set<number>();
+              for (const item of page.data.items) {
+                seen.add(item.id);
+                observe(item.id, item.status);
               }
-            }),
-          );
-
-          if (!mountedRef.current) break;
-          setResult((prev) =>
-            prev
-              ? {
+              // Concurrent purchases can push a target beyond the newest 100.
+              for (const [target] of ids) {
+                if (seen.has(target)) continue;
+                const detail = await pollOrder(budget, () =>
+                  api.getOrder(target, { token, signal: budget, skipInspector: true }));
+                observe(target, detail.data.status);
+              }
+              if (mountedRef.current && !budget.aborted) {
+                setResult((prev) => prev && ({
                   ...prev,
-                  rows: prev.rows.map((r) =>
-                    r.orderId && latestStatus.has(r.orderId)
-                      ? { ...r, finalStatus: latestStatus.get(r.orderId) }
-                      : r,
-                  ),
-                }
-              : prev,
-          );
-
-          const stillActive = acceptedRows.some((r) => {
-            const st = latestStatus.get(r.orderId!);
-            return st === "PENDING" || st === "PROCESSING";
-          });
-          if (!stillActive) break;
-          await new Promise((res) => setTimeout(res, 600));
+                  rows: prev.rows.map((r) => r.orderId
+                    ? { ...r, finalStatus: latest.get(r.orderId) ?? r.finalStatus } : r),
+                }));
+              }
+            }
+            if (pending.size) await waitForPoll(600, budget);
+          }
+        } catch (err) {
+          if (!budget.aborted) throw err;
+          if (mountedRef.current && !signal.aborted) {
+            setRunError(new Error("Polling timed out. Results show last observed states."));
+          }
         }
         if (mountedRef.current) setPollingFinal(false);
       }
 
       // Read post-burst product snapshot (note: Redis cache TTL is 5s if unchanged).
-      if (mountedRef.current) {
+      if (mountedRef.current && !signal.aborted) {
         try {
           const afterSnap = await api.getProduct(freshProduct.id, "lab");
           if (mountedRef.current) {
@@ -371,6 +338,9 @@ export function LabConcurrencyPage() {
     } catch (err) {
       if (mountedRef.current) {
         setRunError(err);
+      }
+    } finally {
+      if (mountedRef.current) {
         setRunning(false);
         setPollingFinal(false);
       }
@@ -423,7 +393,7 @@ export function LabConcurrencyPage() {
           <strong>Real database mutations &amp; browser limits:</strong> Running
           this experiment creates real synthetic order rows and consumes
           inventory in PostgreSQL. Browser tests are capped at 100 concurrent
-          requests (below the 600/min API rate limit) and reflect browser socket
+          requests (shared 600/min API limit). Stop ends observation only. Sent requests may still commit. Timings reflect browser socket
           scheduling — use <span className="mono">scripts/bench.mjs</span> with
           k6 for 1,000–10,000 VU stress tests.
         </div>
@@ -545,7 +515,7 @@ export function LabConcurrencyPage() {
                 value={concurrency}
                 onChange={(e) =>
                   setConcurrency(
-                    Math.min(100, Math.max(1, Number(e.target.value) || 1)),
+                    Math.min(100, Math.max(1, Math.trunc(Number(e.target.value)) || 1)),
                   )
                 }
               />
@@ -563,7 +533,7 @@ export function LabConcurrencyPage() {
               value={qtyPerRequest}
               onChange={(e) =>
                 setQtyPerRequest(
-                  Math.min(10, Math.max(1, Number(e.target.value) || 1)),
+                  Math.min(10, Math.max(1, Math.trunc(Number(e.target.value)) || 1)),
                 )
               }
             />
@@ -584,6 +554,7 @@ export function LabConcurrencyPage() {
               <input
                 type="radio"
                 name="acctMode"
+                disabled={running}
                 checked={accountMode === "single"}
                 onChange={() => setAccountMode("single")}
               />
@@ -601,6 +572,7 @@ export function LabConcurrencyPage() {
               <input
                 type="radio"
                 name="acctMode"
+                disabled={running}
                 checked={accountMode === "pool"}
                 onChange={() => setAccountMode("pool")}
               />
@@ -649,7 +621,7 @@ export function LabConcurrencyPage() {
                   disabled={creatingPool}
                   onChange={(e) =>
                     setPoolTarget(
-                      Math.min(10, Math.max(2, Number(e.target.value) || 2)),
+                      Math.min(10, Math.max(2, Math.trunc(Number(e.target.value)) || 2)),
                     )
                   }
                 />
@@ -657,7 +629,7 @@ export function LabConcurrencyPage() {
               <button
                 type="button"
                 className="btn btn-sm"
-                disabled={creatingPool || labAccounts.length >= poolTarget}
+                disabled={running || creatingPool || labAccounts.length >= poolTarget}
                 onClick={handleProvisionPool}
               >
                 <UserPlus size={13} />{" "}
@@ -699,7 +671,7 @@ export function LabConcurrencyPage() {
                   type="button"
                   className="btn btn-danger"
                   onClick={() => {
-                    abortRef.current = true;
+                    abortRef.current?.abort();
                   }}
                 >
                   <Square size={14} /> Stop
@@ -709,7 +681,7 @@ export function LabConcurrencyPage() {
                 type="button"
                 className="btn btn-primary"
                 disabled={
-                  running ||
+                  running || creatingPool ||
                   !selectedProduct ||
                   (accountMode === "single" && !session) ||
                   (accountMode === "pool" && labAccounts.length === 0)

@@ -1,3 +1,4 @@
+import { observeQuota } from "./orderPolling";
 import { clearAuthSession, getAuthSession } from "./authStore";
 import { recordInspectedRequest } from "./inspectorStore";
 
@@ -98,6 +99,7 @@ export class ApiError extends Error {
 }
 
 export interface RequestMeta<T> {
+  remainingRequests?: number;
   data: T;
   status: number;
   requestId: string | null;
@@ -128,6 +130,7 @@ interface RequestOptions {
   source?: "storefront" | "lab" | "console";
   skipInspector?: boolean;
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 export async function requestWithMeta<T>(
@@ -160,20 +163,31 @@ export async function requestWithMeta<T>(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = performance.now();
 
+  const owner = getAuthSession();
+  const inspect = () => !skipInspector && getAuthSession() === owner;
+  let text = "";
   let response: Response;
   try {
     response = await fetch(endpoint, {
       method,
       headers: finalHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
+      signal: options.signal
+        ? AbortSignal.any([options.signal, controller.signal])
+        : controller.signal,
+      redirect: "error",
     });
+    if (endpoint.startsWith("/api/v1/") && !endpoint.startsWith("/api/v1/auth/")) {
+      observeQuota(response.headers, response.status === 429
+        ? parseRetryAfter(response.headers) ?? 5 : undefined);
+    }
+    if (response.status !== 204) text = await response.text();
   } catch (err) {
     clearTimeout(timer);
     const durationMs = Math.round((performance.now() - started) * 10) / 10;
     const isTimeout = err instanceof DOMException && err.name === "AbortError";
     const code = isTimeout ? "SERVICE_UNAVAILABLE" : "BACKEND_UNREACHABLE";
-    if (!skipInspector) {
+    if (inspect() && !options.signal?.aborted) {
       recordInspectedRequest({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         timestamp: new Date().toISOString(),
@@ -198,14 +212,11 @@ export async function requestWithMeta<T>(
   const requestId = response.headers.get("X-Request-Id");
 
   let parsedBody: unknown = null;
-  if (response.status !== 204) {
-    const text = await response.text();
-    if (text) {
-      try {
-        parsedBody = JSON.parse(text);
-      } catch {
-        parsedBody = text;
-      }
+  if (text) {
+    try {
+      parsedBody = JSON.parse(text);
+    } catch {
+      parsedBody = text;
     }
   }
 
@@ -229,7 +240,7 @@ export async function requestWithMeta<T>(
         ? `HTTP_${response.status}`
         : undefined;
 
-  if (!skipInspector) {
+  if (inspect()) {
     recordInspectedRequest({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       timestamp: new Date().toISOString(),
@@ -253,7 +264,7 @@ export async function requestWithMeta<T>(
       errorCode === "UNAUTHORIZED" &&
       useSessionToken &&
       !token &&
-      session
+      session && getAuthSession() === session
     ) {
       clearAuthSession();
     }
@@ -269,7 +280,17 @@ export async function requestWithMeta<T>(
     );
   }
 
+  if (endpoint === "/api/v1/checkout") {
+    const order = parsedBody as Partial<CheckoutResponse> | null;
+    if (response.status !== 202 || !Number.isSafeInteger(order?.id) ||
+        !order?.status || typeof order.replayed !== "boolean") {
+      throw new ApiError(0, "INVALID_RESPONSE", requestId, durationMs);
+    }
+  }
+
+  const quota = /remaining=(\d+)/i.exec(response.headers.get("RateLimit") ?? "");
   return {
+    remainingRequests: quota ? Number(quota[1]) : undefined,
     data: parsedBody as T,
     status: response.status,
     requestId,
@@ -428,20 +449,23 @@ export const api = {
       skipInspector: options?.skipInspector,
     }),
 
-  listOrders: (page = 1, limit = 20) =>
+  listOrders: (page = 1, limit = 20, signal?: AbortSignal, token?: string) =>
     requestWithMeta<PaginatedResponse<Order>>(
       `/api/v1/orders?page=${page}&limit=${limit}`,
+      { signal, token, useSessionToken: !token, skipInspector: !!token },
     ),
 
   getOrder: (
     id: number,
     options?: {
+      signal?: AbortSignal;
       token?: string;
       source?: "storefront" | "lab";
       skipInspector?: boolean;
     },
   ) =>
     requestWithMeta<Order>(`/api/v1/orders/${id}`, {
+      signal: options?.signal,
       token: options?.token,
       useSessionToken: !options?.token,
       source: options?.source ?? "storefront",

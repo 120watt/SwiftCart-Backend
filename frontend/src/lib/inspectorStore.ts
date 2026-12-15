@@ -30,8 +30,7 @@ function sanitizeValue(val: unknown): unknown {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
       if (
-        /password|token|secret|authorization/i.test(k) &&
-        typeof v === "string"
+        /password|token|secret|authorization|email/i.test(k)
       ) {
         out[k] = "[REDACTED]";
       } else {
@@ -47,7 +46,8 @@ export function recordInspectedRequest(entry: InspectedRequest) {
   const sanitized: InspectedRequest = {
     ...entry,
     sanitizedRequestBody: sanitizeValue(entry.sanitizedRequestBody),
-    responseBody: sanitizeValue(entry.responseBody),
+    responseBody: typeof entry.responseBody === "string"
+      ? "[Non-JSON response omitted]" : sanitizeValue(entry.responseBody),
   };
   entries = [sanitized, ...entries].slice(0, MAX_ENTRIES);
   emit();

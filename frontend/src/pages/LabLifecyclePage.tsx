@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pollOrder } from "../lib/orderPolling";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Play, Square, Terminal, XCircle } from "lucide-react";
@@ -45,13 +46,13 @@ export function LabLifecyclePage() {
   } | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
   const mountedRef = useRef(true);
-  const abortRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      abortRef.current = true;
+      abortRef.current?.abort();
     };
   }, []);
 
@@ -64,7 +65,8 @@ export function LabLifecyclePage() {
 
   async function runLifecycleTrace(attemptImmediateCancel = false) {
     if (running || !product || !session) return;
-    abortRef.current = false;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setRunning(true);
     setError(null);
     setAckInfo(null);
@@ -88,7 +90,7 @@ export function LabLifecyclePage() {
         generateIdempotencyKey("life"),
         { source: "lab" },
       );
-      if (!mountedRef.current || abortRef.current) return;
+      if (!mountedRef.current) return;
       const ackMs = Math.round((performance.now() - startPerf) * 10) / 10;
       setAckInfo({
         orderId: ack.data.id,
@@ -107,6 +109,7 @@ export function LabLifecyclePage() {
       });
       setObservations([...trace]);
 
+      if (controller.signal.aborted) return;
       if (attemptImmediateCancel) {
         try {
           const cRes = await api.cancelOrder(ack.data.id, { source: "lab" });
@@ -129,22 +132,17 @@ export function LabLifecyclePage() {
                 : `Cancel returned ${code}`,
           });
         }
-        if (!mountedRef.current || abortRef.current) return;
+        if (!mountedRef.current || controller.signal.aborted) return;
         setObservations([...trace]);
       }
 
       let lastStatus: OrderStatus | undefined = ack.data.status;
-      const deadline = performance.now() + 12_000;
-      while (
-        performance.now() < deadline &&
-        mountedRef.current &&
-        !abortRef.current
-      ) {
-        const res = await api.getOrder(ack.data.id, {
-          source: "lab",
-          skipInspector: true,
-        });
-        if (!mountedRef.current || abortRef.current) break;
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]);
+      while (!signal.aborted && mountedRef.current) {
+        const res = await pollOrder(signal, () => api.getOrder(ack.data.id, {
+          source: "lab", signal, skipInspector: true,
+        }));
+        if (!mountedRef.current || controller.signal.aborted) break;
         setFinalOrder(res.data);
         if (res.data.status !== lastStatus) {
           lastStatus = res.data.status;
@@ -160,7 +158,6 @@ export function LabLifecyclePage() {
           setObservations([...trace]);
         }
         if (TERMINAL.has(res.data.status)) break;
-        await new Promise((r) => setTimeout(r, 250));
       }
     } catch (err) {
       if (mountedRef.current) setError(err);
@@ -257,8 +254,7 @@ export function LabLifecyclePage() {
                 type="button"
                 className="btn btn-danger"
                 onClick={() => {
-                  abortRef.current = true;
-                  setRunning(false);
+                  abortRef.current?.abort();
                 }}
               >
                 <Square size={14} /> Stop Polling
@@ -287,7 +283,7 @@ export function LabLifecyclePage() {
         <div className="muted" style={{ fontSize: 12 }}>
           Timeline observations come solely from HTTP responses (
           <span className="mono">POST /api/v1/checkout</span> and{" "}
-          <span className="mono">GET /api/v1/orders/:id</span> polled at 250 ms).
+          <span className="mono">GET /api/v1/orders/:id</span> read at most once per 350 ms).
           Internal Redis, SQL outbox, and RabbitMQ events are not directly
           streamed to the browser.
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -23,6 +23,7 @@ import { ServiceStateBadge } from "./StatusBadges";
 
 export function AppShell() {
   const session = useAuthSession();
+  const { pathname } = useLocation();
   const inspected = useInspectedRequests();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -267,7 +268,7 @@ export function AppShell() {
         </header>
 
         <main className="content">
-          <Outlet />
+          <Outlet key={pathname === "/account" ? "account" : session?.id ?? "guest"} />
         </main>
       </div>
 

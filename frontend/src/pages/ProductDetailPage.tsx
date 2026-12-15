@@ -41,7 +41,7 @@ export function ProductDetailPage() {
     mutationFn: () => api.restockProduct(productId, restockQty),
     onSuccess: () => {
       setFeedback(
-        `Restocked +${restockQty} unit(s) in PostgreSQL and refreshed Redis projection.`,
+        `Restocked +${restockQty} unit(s) in PostgreSQL. Refresh to verify the stock snapshot.`,
       );
       void productQuery.refetch();
       void queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -168,7 +168,7 @@ export function ProductDetailPage() {
                 <button
                   type="button"
                   className="btn"
-                  disabled={!session || addToCart.isPending}
+                  disabled={!session || addToCart.isPending || !Number.isInteger(quantity)}
                   onClick={() => {
                     setFeedback(null);
                     addToCart.mutate();
@@ -228,7 +228,7 @@ export function ProductDetailPage() {
                   type="button"
                   className="btn btn-accent"
                   style={{ alignSelf: "flex-end" }}
-                  disabled={restock.isPending}
+                  disabled={restock.isPending || !Number.isInteger(restockQty)}
                   onClick={() => {
                     setFeedback(null);
                     restock.mutate();

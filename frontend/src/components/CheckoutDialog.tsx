@@ -1,28 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   api,
   ApiError,
+  type CheckoutRequest,
   type CheckoutResponse,
   type Product,
 } from "../lib/apiClient";
 import { formatInr, generateIdempotencyKey } from "../lib/format";
-import { useAuthSession } from "../lib/authStore";
+import { getAuthSession, useAuthSession } from "../lib/authStore";
 import { ErrorBanner } from "./ErrorBanner";
 import { OrderStatusBadge } from "./StatusBadges";
 
-export function CheckoutDialog({
-  product,
-  initialQuantity,
-  onClose,
-  onAccepted,
-}: {
+// Keep only unresolved purchases in this tab. No credentials are stored here.
+const unresolved = new Map<string, { key: string; payload: CheckoutRequest }>();
+
+interface CheckoutProps {
   product: Product;
   initialQuantity: number;
   onClose: () => void;
   onAccepted?: (orderId: number) => void;
-}) {
+}
+
+export function CheckoutDialog(props: CheckoutProps) {
   const session = useAuthSession();
+  return <Purchase key={String(session?.id) + ":" + props.product.id} {...props} />;
+}
+
+function Purchase({ product, initialQuantity, onClose, onAccepted }: CheckoutProps) {
+  const session = useAuthSession();
+  const scope = session ? session.id + ":" + product.id : "";
+  const mounted = useRef(true);
+  const sending = useRef(false);
   const [activeProduct, setActiveProduct] = useState<Product>(product);
   const [quantity, setQuantity] = useState(
     Math.min(100, Math.max(1, initialQuantity)),
@@ -40,22 +49,19 @@ export function CheckoutDialog({
     requestId: string | null;
     durationMs: number;
   } | null>(null);
-  // Lock payload once an ambiguous failure occurs so retries reuse exact key + payload.
-  const [lockedPayload, setLockedPayload] = useState<{
-    productId: number;
-    quantity: number;
-    expectedPrice: number;
-  } | null>(null);
+  const [lockedPayload, setLockedPayload] = useState<CheckoutRequest | null>(null);
 
-  // Reset checkout intent if authenticated account changes or signs out.
-  const sessionId = session?.id ?? null;
   useEffect(() => {
+    mounted.current = true;
+    const pending = unresolved.get(scope);
+    setPriceChanged(false);
     setResult(null);
     setError(null);
-    setLockedPayload(null);
+    setLockedPayload(pending?.payload ?? null);
     setPriceNotice(null);
-    setIdempotencyKey(generateIdempotencyKey("buy"));
-  }, [sessionId]);
+    setIdempotencyKey(pending?.key ?? generateIdempotencyKey("buy"));
+    return () => { mounted.current = false; };
+  }, [scope, session]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -73,14 +79,17 @@ export function CheckoutDialog({
     expectedPrice: activeProduct.price,
   };
 
-  const isPriceChangedError =
-    error instanceof ApiError && error.code === "PRICE_CHANGED";
+  const [isPriceChangedError, setPriceChanged] = useState(false);
+  const validQuantity = Number.isInteger(effectivePayload.quantity) &&
+    effectivePayload.quantity >= 1 && effectivePayload.quantity <= 100;
 
   async function handleRefreshPrice() {
     if (refreshingPrice || submitting) return;
     setRefreshingPrice(true);
     try {
       const fresh = await api.getProduct(activeProduct.id, "storefront");
+      if (!mounted.current || session !== getAuthSession()) return;
+      setPriceChanged(false);
       const previousPrice = activeProduct.price;
       setActiveProduct(fresh.data);
       setError(null);
@@ -99,7 +108,11 @@ export function CheckoutDialog({
   }
 
   async function handleSubmit() {
-    if (submitting) return;
+    if (!session || session !== getAuthSession() || sending.current ||
+        refreshingPrice || isPriceChangedError || !validQuantity) return;
+    sending.current = true;
+    const intent = { key: idempotencyKey, payload: effectivePayload };
+    unresolved.set(scope, intent);
     setSubmitting(true);
     setError(null);
     setPriceNotice(null);
@@ -107,6 +120,8 @@ export function CheckoutDialog({
       const res = await api.checkout(effectivePayload, idempotencyKey, {
         source: "storefront",
       });
+      if (!mounted.current || session !== getAuthSession()) return;
+      if (unresolved.get(scope) === intent) unresolved.delete(scope);
       setResult({
         response: res.data,
         httpStatus: res.status,
@@ -115,15 +130,17 @@ export function CheckoutDialog({
       });
       onAccepted?.(res.data.id);
     } catch (err) {
+      const priceChanged = err instanceof ApiError && err.code === "PRICE_CHANGED";
+      const ambiguous = !(err instanceof ApiError) || err.status === 0 ||
+        err.status >= 500 || err.status === 408 || err.code === "CHECKOUT_BUSY" ||
+        (!!lockedPayload && (err.status === 401 || err.status === 429));
+      if (!ambiguous && unresolved.get(scope) === intent) unresolved.delete(scope);
+      if (!mounted.current || session !== getAuthSession()) return;
       setError(err);
-      if (
-        err instanceof ApiError &&
-        (err.status === 0 || err.status >= 500 || err.code === "CHECKOUT_BUSY")
-      ) {
-        // Preserve exact payload and key for safe idempotent retry.
-        setLockedPayload(effectivePayload);
-      }
+      setPriceChanged(priceChanged);
+      setLockedPayload(ambiguous ? effectivePayload : null);
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   }
@@ -175,7 +192,7 @@ export function CheckoutDialog({
             Observed snapshot availability: {activeProduct.available} units.
             Checkout submits <span className="mono">POST /api/v1/checkout</span>{" "}
             with{" "}
-            <span className="mono">expectedPrice={activeProduct.price}</span>{" "}
+            <span className="mono">expectedPrice={effectivePayload.expectedPrice}</span>{" "}
             paise and leaves your cart unchanged.
           </div>
         </div>
@@ -241,8 +258,8 @@ export function CheckoutDialog({
           </div>
           {lockedPayload && !result && (
             <span className="muted" style={{ fontSize: 11.5 }}>
-              Key and payload locked after ambiguous failure so retrying safely
-              recovers any committed order without double-charging.
+              Outcome unknown. Retry with the original key, quantity and price to
+              recover any committed order. Check Orders before starting a new purchase.
             </span>
           )}
         </div>
@@ -323,7 +340,7 @@ export function CheckoutDialog({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!session || submitting || isPriceChangedError}
+              disabled={!session || submitting || refreshingPrice || !validQuantity || isPriceChangedError}
               onClick={handleSubmit}
             >
               {submitting

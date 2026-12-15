@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { pollOrder } from "../lib/orderPolling";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, XCircle } from "lucide-react";
@@ -49,11 +50,11 @@ export function OrdersPage() {
 
   const ordersQuery = useQuery({
     queryKey: ["orders", session?.id, page],
-    queryFn: () => api.listOrders(page, 20),
+    queryFn: ({ signal }) => pollOrder(signal, () => api.listOrders(page, 20, signal)),
     enabled: !!session,
     refetchInterval: (query) => {
       const items = query.state.data?.data.items;
-      if (!items) return false;
+      if (!items || query.state.error) return false;
       return items.some((o) => !TERMINAL_STATES.has(o.status)) ? 2000 : false;
     },
   });
@@ -71,11 +72,11 @@ export function OrdersPage() {
 
   const detailQuery = useQuery({
     queryKey: ["order", session?.id, selectedId],
-    queryFn: () => api.getOrder(selectedId!),
+    queryFn: ({ signal }) => pollOrder(signal, () => api.getOrder(selectedId!, { signal })),
     enabled: !!session && selectedId !== null && selectedId > 0,
     refetchInterval: (query) => {
       const status = query.state.data?.data.status;
-      if (!status) return 1000;
+      if (!status || query.state.error) return false;
       return TERMINAL_STATES.has(status) ? false : 1000;
     },
   });
@@ -123,7 +124,7 @@ export function OrdersPage() {
           State transitions follow PostgreSQL rules:{" "}
           <span className="mono">PENDING → PROCESSING → CONFIRMED | FAILED</span>,
           or <span className="mono">PENDING → CANCELLED</span>. Active orders
-          poll automatically and stop once terminal.
+          poll automatically until terminal or a read error. Refresh after a failed read.
         </p>
       </div>
 
