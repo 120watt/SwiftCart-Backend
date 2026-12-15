@@ -41,13 +41,14 @@ export const config = {
   rateLimit: num("RATE_LIMIT", 600, 1, 10000000),
   cache: z.enum(["true", "false"]).parse(env.CACHE ?? "true") === "true",
   host: env.BIND_HOST ?? "127.0.0.1",
-  backlog: num("LISTEN_BACKLOG", 8192, 0),
+  backlog: num("LISTEN_BACKLOG", 511),
   apiPort: num("API_PORT", 3100),
   workerPort: num("WORKER_PORT", 3101),
   publisherPort: num("PUBLISHER_PORT", 3102),
   admission: z.enum(["redis", "postgres"]).parse(env.ADMISSION ?? "redis"),
   processing: z.enum(["async", "sync"]).parse(env.PROCESSING ?? "async"),
   reservationMs: num("RESERVATION_MS", 15000, 1, 300000),
+  batchSize: num("CHECKOUT_BATCH_SIZE", 32, 1, 128),
   prefetch: num("PREFETCH", 8, 1, 256),
   paymentMs: num("PAYMENT_MS", 30, 0),
   failureRate: rate("FAILURE_RATE"),
@@ -151,6 +152,7 @@ function histogram(name: string, ...labelNames: string[]) {
     registers,
   });
 }
+export const checkoutBatches = counter("checkout_batches", "result");
 export const poolTimeouts = counter("pg_timeouts");
 export const cacheReads = counter("cache", "result"),
   finalized = counter("finalized", "status"),

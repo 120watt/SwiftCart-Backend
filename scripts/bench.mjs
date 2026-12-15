@@ -73,21 +73,21 @@ async function sample() {
   return {
     time: Date.now(),
     locks,
-    hostCpuMs: os
-      .cpus()
-      .reduce(
-        (a, c) => ({
-          total: a.total + Object.values(c.times).reduce((x, y) => x + y, 0),
-          idle: a.idle + c.times.idle,
-        }),
-        { total: 0, idle: 0 },
-      ),
+    hostCpuMs: os.cpus().reduce(
+      (a, c) => ({
+        total: a.total + Object.values(c.times).reduce((x, y) => x + y, 0),
+        idle: a.idle + c.times.idle,
+      }),
+      { total: 0, idle: 0 },
+    ),
     freeMB: Math.round(os.freemem() / 1048576),
     redisMs: round(redisMs),
     pgMs: round(pgMs),
     api: service(api),
     worker: service(worker),
     publisher: service(publisher),
+    batches: prom(api, 'swiftcart_checkout_batches_total{result="committed"}'),
+    splits: prom(api, 'swiftcart_checkout_batches_total{result="split"}'),
     peak: prom(api, "swiftcart_peak_inflight"),
     ready: prom(worker, "swiftcart_queue_ready"),
     hits: prom(api, 'swiftcart_cache_total{result="hit"}'),
@@ -157,10 +157,11 @@ function runs() {
       seconds,
       prefetch = "8",
       size = "16",
+      batch = "32",
     ] = process.argv.slice(3);
     if (
       !["win", "linux", "direct"].includes(runtime) ||
-      ![backlog, concurrency, seconds, prefetch, size].every((x) =>
+      ![backlog, concurrency, seconds, prefetch, size, batch].every((x) =>
         /^\d+$/.test(x),
       ) ||
       ![100, 250, 500, 750, 1000, 2000, 5000, 10000].includes(+concurrency) ||
@@ -168,13 +169,18 @@ function runs() {
       +seconds > 300
     )
       throw Error(
-        "Use stress win|linux|direct backlog vus durationSeconds [prefetch] [pool]",
+        "Use stress win|linux|direct backlog vus durationSeconds [prefetch] [pool] [batch]",
       );
     return [
       [
         "vu-" + concurrency,
         "checkout",
-        { LISTEN_BACKLOG: backlog, PREFETCH: prefetch, POOL_SIZE: size },
+        {
+          LISTEN_BACKLOG: backlog,
+          PREFETCH: prefetch,
+          POOL_SIZE: size,
+          CHECKOUT_BATCH_SIZE: batch,
+        },
         +concurrency,
         seconds + "s",
       ],

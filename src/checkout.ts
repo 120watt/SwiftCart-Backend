@@ -11,6 +11,7 @@ import {
   redis,
 } from "./infra.js";
 import { reserve, release, syncStock } from "./reservations.js";
+import { enqueue } from "./checkout-batch.js";
 import { processOrder } from "./processing.js";
 export { syncStock };
 type Result = { id: number; status: string; replayed: boolean };
@@ -108,6 +109,20 @@ async function accept(
   let snapshot: { available: number; revision: string } | undefined;
   let result: Result;
   try {
+    if (useRedis && config.processing === "async" && config.batchSize > 1) {
+      const orderId = await enqueue(product, price, {
+        user_id: user,
+        idempotency_key: key,
+        request_id: requestId,
+        quantity: qty,
+        hold: id,
+      });
+      if (orderId !== undefined) {
+        checkouts.inc({ result: "accepted" });
+        reservations.inc({ mode: config.admission });
+        return { id: orderId, status: "PENDING", replayed: false };
+      }
+    }
     result = await transaction(async (c) => {
       // Pass each write's RETURNING rows to the next. A conflict produces no
       // candidate, and a failed debit produces no reservation or outbox event.

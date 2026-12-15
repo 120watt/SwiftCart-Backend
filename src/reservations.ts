@@ -27,6 +27,7 @@ if op=='sync' then
   redis.call('HSET',state,'rev',ARGV[5],'stock',qty,'refreshed',now)
  end
  if id~='' then remove(id) end
+ for i=6,#ARGV do remove(ARGV[i]) end
  redis.call('DEL',KEYS[3])
  return #expired
 end
@@ -47,7 +48,7 @@ type Snapshot = { available: number; revision: string };
 async function change(
   product: number,
   op: string,
-  id: string,
+  id: string | string[],
   quantity: number,
   revision = "0",
 ) {
@@ -60,17 +61,22 @@ async function change(
         "expires:" + product,
         "product:" + product,
         op,
-        id,
+        Array.isArray(id) ? id[0] : id,
         quantity,
         config.reservationMs,
         revision,
+        ...(Array.isArray(id) ? id.slice(1) : []),
       ),
     );
   } catch {
     throw new HttpError(503, "RESERVATION_UNAVAILABLE");
   }
 }
-export async function syncStock(product: number, id = "", snapshot?: Snapshot) {
+export async function syncStock(
+  product: number,
+  id: string | string[] = "",
+  snapshot?: Snapshot,
+) {
   const row =
     snapshot ??
     (
