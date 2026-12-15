@@ -160,3 +160,18 @@ Stop host processes with Ctrl+C. Use `docker compose --profile app stop` to stop
 ## Project notes
 
 Devansh Srivastava's Swift Cart project was developed with OpenAI Codex assistance from an [empty repository](docs/initial-audit.md). The [execution record](docs/progress.md) distinguishes implementation, experiments and limitations. The [interview guide](docs/interview-preparation.md) and [resume evidence](docs/resume-evidence.md) connect claims to code and measured results.
+
+## Frontend demonstration console
+
+An integrated React + TypeScript + Vite frontend lives under [`frontend/`](frontend/README.md) on branch `feat/frontend-demo-console`. It provides a customer storefront (catalogue, cart, direct single-product checkout, order lifecycle polling and cancellation), an interactive Flash Sale Lab (bounded concurrency bursts, idempotency replay/conflict tests, async lifecycle tracing and sanitized request inspector) and an Engineering Console (live service probes, Prometheus time-series metrics and a historical benchmark explorer).
+
+Start the backend (and optional monitoring) from the repository root, then launch the Vite dev server bound to loopback (`http://127.0.0.1:5173`):
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile app up -d --build --wait
+cd frontend
+npm install
+npm run dev
+```
+
+Vite proxies `/api/*`, `/health` and `/ready` to `http://127.0.0.1:3100`, restricts `/prom/*` to read-only Prometheus queries on `127.0.0.1:59090` and exposes fixed-target health probes without scraping `/metrics` independently. See [`frontend/README.md`](frontend/README.md) for build, test, proxy and limitation details.
