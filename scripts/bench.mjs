@@ -380,6 +380,17 @@ async function run([label, scenario, overrides, vus, duration], environment) {
             .map((x) => x.split(" "))
         : null;
     const beforeTcp = tcp();
+    const somaxconn = apiContainer
+      ? Number(
+          command(
+            "docker",
+            "exec",
+            apiContainer,
+            "cat",
+            "/proc/sys/net/core/somaxconn",
+          ),
+        )
+      : null;
     const readsBefore = await readCalls();
     const samples = [await sample()];
     const timer = setInterval(() => {
@@ -445,6 +456,7 @@ async function run([label, scenario, overrides, vus, duration], environment) {
       start,
       stop,
       drainMs,
+      somaxconn,
       network,
       readyEnd,
       stockCache,

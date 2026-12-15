@@ -79,6 +79,9 @@ export async function linuxStack(options, log, fn) {
         "docker-compose.yml",
         "-f",
         "docker-compose.monitoring.yml",
+        ...(options.LISTEN_BACKLOG === "16384"
+          ? ["-f", "benchmarks/configurations/backlog.yml"]
+          : []),
         "--profile",
         "app",
         "run",
