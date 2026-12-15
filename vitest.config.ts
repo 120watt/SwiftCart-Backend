@@ -1,2 +1,2 @@
 import {defineConfig} from 'vitest/config';
-export default defineConfig({test:{fileParallelism:false, testTimeout:60000,hookTimeout:30000,setupFiles:['./tests/setup.ts']}});
+export default defineConfig({test:{include:['tests/**/*.test.ts'],fileParallelism:false, testTimeout:60000,hookTimeout:30000,setupFiles:['./tests/setup.ts']}});
