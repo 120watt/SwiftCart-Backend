@@ -163,15 +163,17 @@ Devansh Srivastava's Swift Cart project was developed with OpenAI Codex assistan
 
 ## Frontend demonstration console
 
-An integrated React + TypeScript + Vite frontend lives under [`frontend/`](frontend/README.md) on branch `feat/frontend-demo-console`. It provides a customer storefront (catalogue, cart, direct single-product checkout, order lifecycle polling and cancellation), an interactive Flash Sale Lab (bounded concurrency bursts, idempotency replay/conflict tests, async lifecycle tracing and sanitized request inspector) and an Engineering Console (live service probes, Prometheus time-series metrics and a historical benchmark explorer).
+An integrated React + TypeScript + Vite frontend lives under [`frontend/`](frontend/README.md). It provides a customer storefront (catalogue, cart, direct single-product checkout, order lifecycle polling and cancellation), an interactive Flash Sale Lab (bounded concurrency bursts, idempotency replay/conflict tests, async lifecycle tracing and sanitized request inspector) and an Engineering Console (live service probes, Prometheus time-series metrics and a historical benchmark explorer).
 
-Start the backend (and optional monitoring) from the repository root, then launch the Vite dev server bound to loopback (`http://127.0.0.1:5173`):
+On a fresh clone, complete [Run locally](#run-locally) through the seed and build steps first. Start the stack with monitoring from the root, then open [the storefront](http://127.0.0.1:5173).
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile app up -d --build --wait
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Vite proxies `/api/*`, `/health` and `/ready` to `http://127.0.0.1:3100`, restricts `/prom/*` to read-only Prometheus queries on `127.0.0.1:59090` and exposes fixed-target health probes without scraping `/metrics` independently. See [`frontend/README.md`](frontend/README.md) for build, test, proxy and limitation details.
+Use **Sign In / Register** to create a synthetic customer. Choose Flash 2 and check out one unit, then follow its order through payment. The Lab also creates real local orders. The historical explorer works without a running database.
+
+Vite proxies `/api/v1/*`, `/health` and `/ready` to `http://127.0.0.1:3100`, restricts `/prom/*` to read-only Prometheus queries on `127.0.0.1:59090` and exposes fixed-target health probes without scraping `/metrics` independently. See [`frontend/README.md`](frontend/README.md) for build, test, proxy and limitation details.
