@@ -149,6 +149,11 @@ test.describe("SwiftCart Frontend + Live Backend E2E", () => {
     // 10. Verify /prom proxy rejects non-allowlisted paths
     const forbiddenProm = await page.request.get("/prom/api/v1/status/config");
     expect(forbiddenProm.status()).toBe(403);
+    for (const path of ["/prom-extra/api/v1/query", "/prom/api/v1/%71uery",
+      "/prom/api/v1/%252e%252e/config", "/prom//api/v1/query"]) {
+      expect((await page.request.get(path)).status()).toBe(403);
+    }
+    expect((await page.request.post("/prom/api/v1/query")).status()).toBe(403);
   });
 
   test("handles backend unavailable, metrics unavailable, and responsive viewports", async ({
@@ -201,6 +206,11 @@ test.describe("SwiftCart Frontend + Live Backend E2E", () => {
     const productId = process.env.QA_LIMITED_PRODUCT_ID;
     test.skip(!productId, "Set QA_LIMITED_PRODUCT_ID to run destructive 10-unit depletion check");
 
+    const id = Number(productId);
+    expect(Number.isSafeInteger(id) && id > 0).toBe(true);
+    const fixture = await page.request.get("/api/v1/products/" + id);
+    expect(fixture.ok()).toBe(true);
+    expect((await fixture.json()).available).toBe(10);
     await page.goto("/lab/concurrency");
     await page.getByLabel("Target Product ID").fill(productId!);
     await expect(page.getByText(/Overselling contention active/i)).toBeVisible();
@@ -231,10 +241,7 @@ test.describe("SwiftCart Frontend + Live Backend E2E", () => {
     ).toHaveCount(10, {
       timeout: 15_000,
     });
-    await page.screenshot({
-      path: "test-results/limited-stock-50-burst.png",
-      fullPage: true,
-    });
+
 
     // Repeat run on depleted product should report 0 accepted and clear depletion notice
     await expect(page.getByText(/currently has 0 available units/i)).toBeVisible({

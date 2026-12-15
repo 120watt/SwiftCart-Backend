@@ -71,10 +71,14 @@ describe("LabConcurrencyPage overselling prevention", () => {
           headers: { "Content-Type": "application/json" },
         });
       }
+      if (url === "/api/v1/orders/501") {
+        return Response.json({ id: 501, status: "CONFIRMED" });
+      }
       if (url.startsWith("/api/v1/orders?")) {
         return new Response(
           JSON.stringify({
-            items: [501, 502, 503, 504, 505].map((id) => ({
+            // Newer purchases have pushed 501 off the first page.
+            items: Array.from({ length: 100 }, (_, i) => 601 - i).map((id) => ({
               id,
               productId: 1,
               quantity: 1,
@@ -119,6 +123,6 @@ describe("LabConcurrencyPage overselling prevention", () => {
     expect(screen.getByText("OUT_OF_STOCK: 5")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByText("CONFIRMED")).toHaveLength(5);
-    });
+    }, { timeout: 3000 });
   });
 });

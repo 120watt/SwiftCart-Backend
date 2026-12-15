@@ -211,7 +211,7 @@ describe("CheckoutDialog idempotent retry & Console views", () => {
     const user = userEvent.setup();
     setAuthSession({
       token: "dummy.jwt.token",
-      id: 42,
+      id: 43,
       email: "tester@example.test",
       role: "customer",
     });
