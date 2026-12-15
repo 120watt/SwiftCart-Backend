@@ -1,3 +1,6 @@
+import { enqueue } from "../../src/checkout-batch.js";
+import { reserve } from "../../src/reservations.js";
+import { checkoutBatches } from "../../src/infra.js";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 import { checkout, cancel, syncStock } from "../../src/checkout.js";
@@ -76,5 +79,65 @@ test("a stale optimistic projection cannot commit partial debits or unbacked ord
     for (const { id: order } of rows) await cancel(2, order);
   } finally {
     config.batchSize = original;
+  }
+});
+
+test("a full batch of 128 follows the first commit and preserves keys and quantities", async () => {
+  const prior = config.batchSize;
+  if (process.env.CHECKOUT_BATCH_SIZE)
+    expect(prior).toBe(Number(process.env.CHECKOUT_BATCH_SIZE));
+  config.batchSize = 128;
+  try {
+    const id = await product(500);
+    const jobs = Array.from({ length: 129 }, (_, i) => ({
+      user_id: 2 + (i % 8),
+      quantity: 1 + (i % 3),
+      request_id: randomUUID(),
+      idempotency_key: randomUUID(),
+      hold: randomUUID(),
+    }));
+    const committed = async () =>
+      (await checkoutBatches.get()).values.find(
+        (x) => x.labels.result === "committed",
+      )?.value ?? 0;
+    const before = await committed();
+    expect(
+      (
+        await Promise.all(jobs.map((j) => reserve(id, j.hold, j.quantity)))
+      ).every(Boolean),
+    ).toBe(true);
+    const ids = await Promise.all(jobs.map((j) => enqueue(id, 10000, j)));
+    expect((await committed()) - before).toBe(2);
+    expect(new Set(ids).size).toBe(129);
+    expect(await redis.hmget("stock:" + id, "held", "stock", "rev")).toEqual([
+      "0",
+      "242",
+      "129",
+    ]);
+    const last = jobs.at(-1)!;
+    await expect(
+      checkout(
+        last.user_id,
+        id,
+        last.quantity,
+        10000,
+        last.idempotency_key,
+        randomUUID(),
+      ),
+    ).resolves.toMatchObject({ id: ids.at(-1), replayed: true });
+    await expect(
+      checkout(2, id, 1, 9999, randomUUID(), randomUUID()),
+    ).rejects.toThrow("PRICE_CHANGED");
+    await Promise.all(ids.map((order, i) => cancel(jobs[i].user_id, order!)));
+    expect(
+      (
+        await pool.query(
+          "SELECT available FROM inventory WHERE product_id=$1",
+          [id],
+        )
+      ).rows[0].available,
+    ).toBe(500);
+  } finally {
+    config.batchSize = prior;
   }
 });
