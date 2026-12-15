@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 451" width="920" height="451" font-family="Arial, sans-serif" role="img" aria-labelledby="title">
+<title id="title">Accepted checkout rate and p95 across initial and combined PostgreSQL writes</title>
+<rect x="0" y="0" width="920" height="451" fill="#f8fafc" rx="2"/>
+<text x="28" y="40" font-size="25" font-weight="700" fill="#243452">Checkout under contention</text>
+<text x="28" y="66" font-size="14" font-weight="400" fill="#243452">One hot product  /  8 seconds per closed-loop stage  /  one run per revision</text>
+<rect x="530" y="25" width="14" height="14" fill="#596B88" rx="2"/>
+<text x="552" y="38" font-size="14" font-weight="600" fill="#243452">Initial 4faf688</text>
+<rect x="713" y="25" width="14" height="14" fill="#08786D" rx="2"/>
+<text x="735" y="38" font-size="14" font-weight="600" fill="#243452">Combined 2b17ece</text>
+<text x="28" y="113" font-size="15" font-weight="700" fill="#243452">VUs</text>
+<text x="104" y="113" font-size="16" font-weight="700" fill="#243452">Accepted orders per second</text>
+<text x="514" y="113" font-size="16" font-weight="700" fill="#243452">Accepted HTTP p95 in ms</text>
+<text x="28" y="161" font-size="17" font-weight="600" fill="#243452">10</text>
+<rect x="104" y="136" width="204.88357007285043" height="16" fill="#596B88" rx="2"/>
+<text x="317.88357007285043" y="149" font-size="14" font-weight="600" fill="#596B88">113.8</text>
+<rect x="514" y="136" width="22.2061665" height="16" fill="#596B88" rx="2"/>
+<text x="545.2061665" y="149" font-size="14" font-weight="600" fill="#596B88">211.5</text>
+<rect x="104" y="158" width="261.71098123895626" height="16" fill="#08786D" rx="2"/>
+<text x="374.71098123895626" y="171" font-size="14" font-weight="600" fill="#08786D">145.4</text>
+<rect x="514" y="158" width="17.284813874999976" height="16" fill="#08786D" rx="2"/>
+<text x="540.2848138749999" y="171" font-size="14" font-weight="600" fill="#08786D">164.6</text>
+<text x="28" y="231" font-size="17" font-weight="600" fill="#243452">50</text>
+<rect x="104" y="206" width="197.7924955721507" height="16" fill="#596B88" rx="2"/>
+<text x="310.7924955721507" y="219" font-size="14" font-weight="600" fill="#596B88">109.9</text>
+<rect x="514" y="206" width="74.87042849999999" height="16" fill="#596B88" rx="2"/>
+<text x="597.8704285" y="219" font-size="14" font-weight="600" fill="#596B88">713.1</text>
+<rect x="104" y="228" width="266.6941230974759" height="16" fill="#08786D" rx="2"/>
+<text x="379.6941230974759" y="241" font-size="14" font-weight="600" fill="#08786D">148.2</text>
+<rect x="514" y="228" width="55.576002824999996" height="16" fill="#08786D" rx="2"/>
+<text x="578.576002825" y="241" font-size="14" font-weight="600" fill="#08786D">529.3</text>
+<text x="28" y="301" font-size="17" font-weight="600" fill="#243452">100</text>
+<rect x="104" y="276" width="197.14437037118756" height="16" fill="#596B88" rx="2"/>
+<text x="310.14437037118756" y="289" font-size="14" font-weight="600" fill="#596B88">109.5</text>
+<rect x="514" y="276" width="122.82027975" height="16" fill="#596B88" rx="2"/>
+<text x="645.82027975" y="289" font-size="14" font-weight="600" fill="#596B88">1169.7</text>
+<rect x="104" y="298" width="260.3156683528365" height="16" fill="#08786D" rx="2"/>
+<text x="373.3156683528365" y="311" font-size="14" font-weight="600" fill="#08786D">144.6</text>
+<rect x="514" y="298" width="94.39708739999995" height="16" fill="#08786D" rx="2"/>
+<text x="617.3970873999999" y="311" font-size="14" font-weight="600" fill="#08786D">899.0</text>
+<text x="28" y="371" font-size="17" font-weight="600" fill="#243452">250</text>
+<rect x="104" y="346" width="179.74025532125503" height="16" fill="#596B88" rx="2"/>
+<text x="292.74025532125506" y="359" font-size="14" font-weight="600" fill="#596B88">99.9</text>
+<rect x="514" y="346" width="286.5166794" height="16" fill="#596B88" rx="2"/>
+<text x="809.5166793999999" y="359" font-size="14" font-weight="600" fill="#596B88">2728.7</text>
+<rect x="104" y="368" width="260.2534771290505" height="16" fill="#08786D" rx="2"/>
+<text x="373.2534771290505" y="381" font-size="14" font-weight="600" fill="#08786D">144.6</text>
+<rect x="514" y="368" width="207.71989349999998" height="16" fill="#08786D" rx="2"/>
+<text x="730.7198935" y="381" font-size="14" font-weight="600" fill="#08786D">1978.3</text>
+<text x="28" y="427" font-size="13" font-weight="400" fill="#243452">Each bar begins at zero. API acceptance precedes mock payment. See the report for completion time.</text>
+</svg>

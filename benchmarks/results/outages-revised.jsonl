@@ -1,0 +1,4 @@
+{"service":"redis","acceptedBeforeStop":69201}
+{"service":"redis","duringStatus":503,"persistedDuring":0,"retryId":69202,"confirmedWithPaymentAndStock":2,"restored":true}
+{"service":"db","acceptedBeforeStop":69203}
+{"service":"db","duringStatus":503,"persistedDuring":0,"retryId":69204,"confirmedWithPaymentAndStock":2,"restored":true}

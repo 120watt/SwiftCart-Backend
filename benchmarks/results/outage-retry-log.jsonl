@@ -1,0 +1,14 @@
+{"level":30,"time":1797291932333,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":30,"time":1797291932749,"service":"swiftcart","port":3100,"msg":"Swift Cart API listening"}
+{"level":40,"time":1797291936219,"service":"swiftcart","msg":"Redis unavailable"}
+{"level":40,"time":1797291936593,"service":"swiftcart","msg":"Redis unavailable"}
+{"level":40,"time":1797291937156,"service":"swiftcart","msg":"Redis unavailable"}
+{"level":40,"time":1797291937999,"service":"swiftcart","msg":"Redis unavailable"}
+{"level":40,"time":1797291939614,"service":"swiftcart","msg":"Redis unavailable"}
+{"level":40,"time":1797291946140,"service":"swiftcart","msg":"Database connection dropped"}
+{"level":40,"time":1797291946139,"service":"swiftcart","msg":"Database connection dropped"}
+{"level":40,"time":1797291946136,"service":"swiftcart","msg":"Database connection dropped"}
+{"level":40,"time":1797291946162,"service":"swiftcart","service":"publisher","msg":"Dependency unavailable, retrying in one second"}
+{"level":40,"time":1797291947173,"service":"swiftcart","service":"publisher","msg":"Dependency unavailable, retrying in one second"}
+{"level":50,"time":1797291947581,"service":"swiftcart","requestId":"c671b9aa-140c-42c0-a178-2bd213a9e1d8","code":"ECONNREFUSED","name":"Error","msg":"Request failed"}
+{"level":40,"time":1797291948189,"service":"swiftcart","service":"publisher","msg":"Dependency unavailable, retrying in one second"}

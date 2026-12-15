@@ -1,0 +1,76 @@
+
+> swiftcart-backend@0.1.0 test
+> vitest run --reporter=verbose --coverage
+
+
+ RUN  v5.1.2 C:/Users/ASUS/Projects/SwiftCart
+      Coverage enabled with v8
+
+ ✓ tests/concurrency/flash.test.ts > retries on the final unit converge, a changed payload conflicts 110ms
+{"level":30,"time":1797274422856,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+stdout | tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis
+{"mode":"redis","attempts":1000,"initial":100,"accepted":100,"rejected":900,"remaining":0,"orders":100,"keys":100,"confirmed":100,"held":0,"expired":0,"missing":0}
+
+ ✓ tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis 2870ms
+stdout | tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via postgres
+{"mode":"postgres","attempts":1000,"initial":100,"accepted":100,"rejected":900,"remaining":0,"orders":100,"keys":100,"confirmed":100,"held":0,"expired":0,"missing":0}
+
+ ✓ tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via postgres 1845ms
+stdout | tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis
+{"mode":"redis","attempts":1000,"initial":100,"accepted":100,"rejected":900,"remaining":0,"orders":100,"keys":100,"confirmed":100,"held":0,"expired":0,"missing":0}
+
+ ✓ tests/concurrency/flash.test.ts > 100 units and 1,000 competing attempts via redis 1294ms
+{"level":30,"time":1797274427405,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":40,"time":1797274427498,"service":"swiftcart","count":1,"msg":"Outbox batch deferred"}
+{"level":30,"time":1797274442583,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+ × tests/recovery/processing.test.ts > the publisher defers an unreachable vhost and later confirms the same order 15078ms
+   → expected 0 to be greater than 0
+{"level":30,"time":1797274442732,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+ ✓ tests/recovery/processing.test.ts > two real deliveries after a lost outbox update commit a single payment 192ms
+ ✓ tests/recovery/processing.test.ts > a rejected payment restores one unit even on redelivery 112ms
+{"level":30,"time":1797274443637,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":30,"time":1797274443698,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+{"level":30,"time":1797274443865,"service":"swiftcart","prefetch":8,"msg":"Order consumer connected"}
+ ✓ tests/recovery/processing.test.ts > killing a worker during payment leaves its delivery for the next worker 1005ms
+{"level":40,"time":1797274444027,"service":"swiftcart","requestId":"15baa9ec-1972-4175-bb06-855b7066652f","orderId":67987,"attempt":0,"retry":true,"msg":"Order delivery failed"}
+{"level":40,"time":1797274444279,"service":"swiftcart","requestId":"15baa9ec-1972-4175-bb06-855b7066652f","orderId":67987,"attempt":1,"retry":true,"msg":"Order delivery failed"}
+{"level":40,"time":1797274444318,"service":"swiftcart","requestId":"15baa9ec-1972-4175-bb06-855b7066652f","orderId":67987,"attempt":2,"retry":false,"msg":"Order delivery failed"}
+ ✓ tests/recovery/processing.test.ts > a transient outage exhausts retries, then a repaired worker recovers the order 623ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > exposes probes and metrics with security headers 19ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > rejects duplicate registrations, role injection, truncated passwords and bad credentials 592ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > serves product details and paginated category and name filters 47ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > requires admin privileges for restocking 31ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > adds concurrently, enforces the quantity ceiling and computes line and cart totals 117ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > rejects missing keys, invalid quantities, missing products and stale prices 56ms
+ ✓ tests/integration/http.test.ts > HTTP boundaries > deduplicates checkout, isolates order ownership and cancels before worker pickup 126ms
+{"level":40,"time":1797274448690,"service":"swiftcart","msg":"Database connection dropped"}
+{"level":40,"time":1797274448693,"service":"swiftcart","msg":"Database connection dropped"}
+ ✓ tests/integration/stock.test.ts > a dropped checked-out connection aborts only its own transaction 494ms
+ ✓ tests/integration/stock.test.ts > rollback retains the original balance and invalid state transitions are rejected 92ms
+ ✓ tests/integration/stock.test.ts > Lua rejects invalid units, recovers abandoned holds, rebuilds after key loss 147ms
+ ✓ tests/integration/stock.test.ts > lost event for an old accepted order becomes publishable again 154ms
+ ✓ tests/unit/replay.test.ts > same order returns the durable identity and latest state 2ms
+ ✓ tests/unit/replay.test.ts > changed product, quantity or amount conflicts (3 2 1200) 1ms
+ ✓ tests/unit/replay.test.ts > changed product, quantity or amount conflicts (4 3 1200) 0ms
+ ✓ tests/unit/replay.test.ts > changed product, quantity or amount conflicts (4 2 1199) 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/recovery/processing.test.ts > the publisher defers an unreachable vhost and later confirms the same order
+AssertionError: expected 0 to be greater than 0
+ ❯ tests/recovery/processing.test.ts:89:46
+     87|   config.amqpUrl = defaults.amqpUrl;
+     88|   await vi.waitFor(
+     89|     async () => expect(await publishBatch()).toBeGreaterThan(0),
+       |                                              ^
+     90|     poll,
+     91|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 23 passed (24)
+   Start at  00:23:39
+   Duration  30.45s (tests 89%, import 9%, transform 1%)
+

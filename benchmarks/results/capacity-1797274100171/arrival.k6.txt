@@ -1,0 +1,46 @@
+time="2026-12-15T00:19:16+05:30" level=warning msg="Insufficient VUs, reached 30 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=arrival
+
+
+  █ THRESHOLDS 
+
+    accepted
+    ✓ 'count>0' count=2042
+
+    unexpected_rate
+    ✓ 'rate<0.01' rate=0.00%
+
+    workload_requests
+    ✓ 'count>0' count=2042
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    accepted.......................: 2042   134.264568/s
+    accepted_ms....................: avg=173.72ms min=8.16ms  p(50)=151.91ms p(90)=336.97ms p(95)=415.58ms p(99)=659.24ms max=1.18s
+    checkout_attempts..............: 2042   134.264568/s
+    stock_rejected.................: 0      0/s
+    unexpected.....................: 0      0/s
+    unexpected_rate................: 0.00%  0 out of 2042
+    workload_ms....................: avg=173.72ms min=8.16ms  p(50)=151.91ms p(90)=336.97ms p(95)=415.58ms p(99)=659.24ms max=1.18s
+    workload_requests..............: 2042   134.264568/s
+
+    HTTP
+    http_req_duration..............: avg=173.64ms min=525.9µs p(50)=151.88ms p(90)=336.92ms p(95)=415.56ms p(99)=659.16ms max=1.18s
+      { expected_response:true }...: avg=173.64ms min=525.9µs p(50)=151.88ms p(90)=336.92ms p(95)=415.56ms p(99)=659.16ms max=1.18s
+    http_req_failed................: 0.00%  0 out of 2043
+    http_reqs......................: 2043   134.33032/s
+
+    EXECUTION
+    dropped_iterations.............: 209    13.742064/s
+    iteration_duration.............: avg=173.91ms min=10.26ms p(50)=152.31ms p(90)=337.05ms p(95)=416.23ms p(99)=659.46ms max=1.18s
+    iterations.....................: 2042   134.264568/s
+    vus............................: 29     min=2         max=30
+    vus_max........................: 30     min=30        max=30
+
+    NETWORK
+    data_received..................: 2.1 MB 138 kB/s
+    data_sent......................: 901 kB 59 kB/s
+
+
+

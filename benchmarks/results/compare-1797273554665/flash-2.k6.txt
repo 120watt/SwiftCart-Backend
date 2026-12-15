@@ -1,0 +1,50 @@
+
+
+  █ THRESHOLDS 
+
+    accepted
+    ✓ 'count==100' count=100
+
+    checkout_attempts
+    ✓ 'count==1000' count=1000
+
+    stock_rejected
+    ✓ 'count==900' count=900
+
+    unexpected_rate
+    ✓ 'rate<0.01' rate=0.00%
+
+    workload_requests
+    ✓ 'count>0' count=1000
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    accepted.......................: 100    73.286993/s
+    accepted_ms....................: avg=419.24ms min=104.42ms p(50)=425.71ms p(90)=609.19ms p(95)=671.8ms  p(99)=831.2ms  max=1.18s
+    checkout_attempts..............: 1000   732.869935/s
+    stock_rejected.................: 900    659.582941/s
+    unexpected.....................: 0      0/s
+    unexpected_rate................: 0.00%  0 out of 1000
+    workload_ms....................: avg=67.41ms  min=10.57ms  p(50)=22.83ms  p(90)=155.47ms p(95)=425.6ms  p(99)=609.07ms max=1.18s
+    workload_requests..............: 1000   732.869935/s
+
+    HTTP
+    http_req_duration..............: avg=67.35ms  min=523.8µs  p(50)=22.83ms  p(90)=155.11ms p(95)=425.59ms p(99)=609.06ms max=1.18s
+      { expected_response:true }...: avg=67.35ms  min=523.8µs  p(50)=22.83ms  p(90)=155.11ms p(95)=425.59ms p(99)=609.06ms max=1.18s
+    http_req_failed................: 0.00%  0 out of 1001
+    http_reqs......................: 1001   733.602805/s
+
+    EXECUTION
+    iteration_duration.............: avg=67.72ms  min=10.57ms  p(50)=22.93ms  p(90)=157.31ms p(95)=426.37ms p(99)=610.48ms max=1.18s
+    iterations.....................: 1000   732.869935/s
+    vus............................: 50     min=50        max=50
+    vus_max........................: 50     min=50        max=50
+
+    NETWORK
+    data_received..................: 1.0 MB 736 kB/s
+    data_sent......................: 441 kB 323 kB/s
+
+
+

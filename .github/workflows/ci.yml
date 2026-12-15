@@ -1,0 +1,41 @@
+name: Swift Cart CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run init:local
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:unit
+      - run: docker compose up -d --wait db redis rabbit
+      - run: npm run migrate && npm run seed
+      - run: npm run test:integration
+      - run: npm run test:concurrency
+      - run: npm run test:recovery
+      - run: npm run reconcile
+      - name: Boot built API and probe readiness
+        run: |
+          node dist/src/server.js &
+          api=$!
+          trap 'kill "$api"' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/ready
+          curl --fail http://127.0.0.1:3100/api/v1/products/1
+      - if: always()
+        run: docker compose stop

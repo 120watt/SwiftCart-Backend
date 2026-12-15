@@ -1,0 +1,161 @@
+{
+  "label": "flash-1",
+  "options": {
+    "ADMISSION": "redis",
+    "PROCESSING": "async",
+    "CACHE": "true",
+    "POOL_SIZE": "16",
+    "PREFETCH": "8",
+    "RATE_LIMIT": "1000000",
+    "PAYMENT_MS": "30",
+    "FAILURE_RATE": "0",
+    "TRANSIENT_RATE": "0"
+  },
+  "env": {
+    "TOKENS_FILE": "../../.local/tokens.json",
+    "RUN_ID": "1c0bcbff-05e1-43cc-a38d-ce0814a37917",
+    "SCENARIO": "flash",
+    "VUS": "50",
+    "DURATION": "60s",
+    "RATE": "150",
+    "ITERATIONS": "1000",
+    "PRICE": "10000",
+    "PRODUCT_ID": "1013",
+    "FLASH_STOCK": "100"
+  },
+  "stock": 100,
+  "exit": 0,
+  "ok": true,
+  "start": 1797273612020,
+  "stop": 1797273613739,
+  "drainMs": 2.138,
+  "productQueries": 0,
+  "db": {
+    "remaining": 0,
+    "recorded": 100,
+    "keys": 100,
+    "confirmed": 100,
+    "held": 0,
+    "payments": 100,
+    "completion_ms": [
+      215.4755,
+      461.2386000000001,
+      531.1774,
+      585.7137500000002
+    ],
+    "mean_ms": 246.90582,
+    "max_ms": 631.328,
+    "publication_ms": 201.67767
+  },
+  "samples": [
+    {
+      "time": 1797273612020,
+      "freeMB": 3458,
+      "redisMs": 2.366,
+      "pgMs": 2.727,
+      "api": {
+        "cpu": 0.5,
+        "rssMB": 94.258,
+        "elu": 0.235,
+        "delayP99ms": 23.921,
+        "connections": 3,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 0.236,
+        "rssMB": 87.652,
+        "elu": 0.106,
+        "delayP99ms": 25.018,
+        "connections": 8,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 0.265,
+        "rssMB": 86.875,
+        "elu": 0.085,
+        "delayP99ms": 23.74,
+        "connections": 1,
+        "waiting": 0
+      },
+      "peak": 3,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 81
+    },
+    {
+      "time": 1797273613028,
+      "freeMB": 3394,
+      "redisMs": 1.294,
+      "pgMs": 1.596,
+      "api": {
+        "cpu": 0.828,
+        "rssMB": 103.633,
+        "elu": 0.205,
+        "delayP99ms": 17.891,
+        "connections": 16,
+        "waiting": 34
+      },
+      "worker": {
+        "cpu": 0.314,
+        "rssMB": 91.738,
+        "elu": 0.097,
+        "delayP99ms": 19.612,
+        "connections": 8,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 0.359,
+        "rssMB": 87.203,
+        "elu": 0.072,
+        "delayP99ms": 19.218,
+        "connections": 1,
+        "waiting": 0
+      },
+      "peak": 50,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 140
+    },
+    {
+      "time": 1797273613742,
+      "freeMB": 3428,
+      "redisMs": 2.098,
+      "pgMs": 2.204,
+      "api": {
+        "cpu": 1.483,
+        "rssMB": 107.91,
+        "elu": 0.723,
+        "delayP99ms": 17.089,
+        "connections": 16,
+        "waiting": 0
+      },
+      "worker": {
+        "cpu": 0.36,
+        "rssMB": 92.563,
+        "elu": 0.108,
+        "delayP99ms": 20.414,
+        "connections": 8,
+        "waiting": 0
+      },
+      "publisher": {
+        "cpu": 0.406,
+        "rssMB": 87.82,
+        "elu": 0.071,
+        "delayP99ms": 22.053,
+        "connections": 1,
+        "waiting": 0
+      },
+      "peak": 50,
+      "ready": 0,
+      "hits": 0,
+      "misses": 0,
+      "bypass": 0,
+      "finalized": 181
+    }
+  ],
+  "commit": "4faf68886af14790486883f381f45f47a151face"
+}
