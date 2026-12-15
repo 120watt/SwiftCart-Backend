@@ -1,6 +1,7 @@
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { resolve } from "node:path";
 import { once } from "node:events";
 import { createServer } from "node:net";
 export async function localStack(options, log, fn) {
@@ -54,6 +55,68 @@ export async function localStack(options, log, fn) {
       }),
     );
     stream.end();
+  }
+}
+// Use disposable application processes on the same Compose network, volumes and
+// host ports. Run the current compiled code, not whatever dist is in the image.
+export async function linuxStack(options, log, fn) {
+  const ids = [];
+  const docker = (...args) =>
+    execFileSync("docker", args, {
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 60000,
+    }).trim();
+  try {
+    for (const [role, port] of [
+      ["publisher", 3102],
+      ["worker", 3101],
+      ["api", 3100],
+    ]) {
+      const id = docker(
+        "compose",
+        "-f",
+        "docker-compose.yml",
+        "-f",
+        "docker-compose.monitoring.yml",
+        "--profile",
+        "app",
+        "run",
+        "--no-deps",
+        "--pull",
+        "never",
+        "-T",
+        "--rm",
+        "-d",
+        "--volume",
+        resolve("dist") + ":/app/dist:ro",
+        "-p",
+        "127.0.0.1:" + port + ":" + port,
+        ...Object.entries(options).flatMap(([k, v]) => ["-e", k + "=" + v]),
+        role,
+      );
+      if (!/^[a-f0-9]{64}$/.test(id))
+        throw new Error("Unexpected container id");
+      ids.push(id);
+    }
+    for (let i = 0; i < 80; i++) {
+      await sleep(250);
+      if (
+        (
+          await fetch("http://127.0.0.1:3100/ready", {
+            redirect: "error",
+          }).catch(() => null)
+        )?.ok
+      )
+        return await fn(ids.at(-1));
+    }
+    throw Error("Docker API not ready");
+  } finally {
+    if (ids.length) {
+      for (const id of ids)
+        await execute("docker", ["logs", id], {}, log + "-" + id.slice(0, 8));
+      docker("stop", "--timeout", "12", ...ids);
+    }
   }
 }
 export async function execute(file, args, env, log) {

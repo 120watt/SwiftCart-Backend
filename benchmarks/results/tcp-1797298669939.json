@@ -1,0 +1,122 @@
+[
+  {
+    "runtime": "win",
+    "backlog": "511",
+    "width": 1000,
+    "round": 1,
+    "newSockets": 1000,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "511",
+    "width": 1000,
+    "round": 2,
+    "newSockets": 0,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "511",
+    "width": 50,
+    "round": 1,
+    "newSockets": 50,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "511",
+    "width": 50,
+    "round": 2,
+    "newSockets": 0,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "8192",
+    "width": 1000,
+    "round": 1,
+    "newSockets": 1000,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "8192",
+    "width": 1000,
+    "round": 2,
+    "newSockets": 0,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "8192",
+    "width": 50,
+    "round": 1,
+    "newSockets": 50,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "win",
+    "backlog": "8192",
+    "width": 50,
+    "round": 2,
+    "newSockets": 0,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "linux",
+    "backlog": "8192",
+    "width": 1000,
+    "round": 1,
+    "newSockets": 1000,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "linux",
+    "backlog": "8192",
+    "width": 1000,
+    "round": 2,
+    "newSockets": 0,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "linux",
+    "backlog": "8192",
+    "width": 50,
+    "round": 1,
+    "newSockets": 100,
+    "codes": {
+      "200": 1000
+    }
+  },
+  {
+    "runtime": "linux",
+    "backlog": "8192",
+    "width": 50,
+    "round": 2,
+    "newSockets": 0,
+    "codes": {
+      "200": 1000
+    }
+  }
+]

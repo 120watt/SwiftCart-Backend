@@ -41,6 +41,7 @@ export const config = {
   rateLimit: num("RATE_LIMIT", 600, 1, 10000000),
   cache: z.enum(["true", "false"]).parse(env.CACHE ?? "true") === "true",
   host: env.BIND_HOST ?? "127.0.0.1",
+  backlog: num("LISTEN_BACKLOG", 8192, 0),
   apiPort: num("API_PORT", 3100),
   workerPort: num("WORKER_PORT", 3101),
   publisherPort: num("PUBLISHER_PORT", 3102),
@@ -150,6 +151,7 @@ function histogram(name: string, ...labelNames: string[]) {
     registers,
   });
 }
+export const poolTimeouts = counter("pg_timeouts");
 export const cacheReads = counter("cache", "result"),
   finalized = counter("finalized", "status"),
   deliveries = counter("deliveries", "result"),
@@ -163,6 +165,7 @@ const requests = counter("http", "route", "status"),
   peak = gauge("peak_inflight"),
   errors = counter("http_errors", "status");
 const connections = gauge("pg_connections"),
+  busy = gauge("pg_busy"),
   waiting = gauge("pg_waiting"),
   elu = gauge("event_loop_utilization"),
   loopP99 = gauge("loop_delay_p99_seconds");
@@ -197,6 +200,7 @@ export const metricsMiddleware: RequestHandler = (req, res, next) => {
 export async function metrics() {
   connections.set(pool.totalCount);
   waiting.set(pool.waitingCount);
+  busy.set(pool.totalCount - pool.idleCount);
   elu.set(performance.eventLoopUtilization(base).utilization || 0);
   base = performance.eventLoopUtilization();
   loopP99.set(delay.percentile(99) / 1e9);

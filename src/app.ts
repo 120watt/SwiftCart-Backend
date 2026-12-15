@@ -10,6 +10,7 @@ import {
   logger,
   metrics,
   metricsMiddleware,
+  poolTimeouts,
   ready,
 } from "./infra.js";
 
@@ -26,6 +27,8 @@ const errors: ErrorRequestHandler = (error, _req, res, next) => {
   } else if (error.status === 413 || error.status === 415) {
     res.status(error.status).json({ error: "INVALID_BODY" });
   } else {
+    if (error.message === "timeout exceeded when trying to connect")
+      poolTimeouts.inc();
     // Ignore raw exception messages and SQL parameters, which may contain credentials.
     logger.error(
       { requestId: res.locals.requestId, code: error.code, name: error.name },
