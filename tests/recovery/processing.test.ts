@@ -112,6 +112,34 @@ test("two real deliveries after a lost outbox update commit a single payment", a
   await expectConfirmed(id);
 });
 
+test("a missing hold blocks confirmation until the fixture is repaired", async () => {
+  const { id } = await accept();
+  await pool.query(
+    "UPDATE inventory_reservations SET status='RELEASED' WHERE order_id=$1",
+    [id],
+  );
+  try {
+    await expect(processOrder(id)).rejects.toThrow("Missing held reservation");
+    expect(await state(id)).toEqual({
+      status: "PROCESSING",
+      payments: 0,
+      markers: 0,
+    });
+  } finally {
+    await pool.query(
+      "UPDATE inventory_reservations SET status='HELD' WHERE order_id=$1",
+      [id],
+    );
+  }
+  await Promise.all(Array.from({ length: 16 }, () => processOrder(id)));
+  await expectConfirmed(id);
+  await startConsumer();
+  await replayOutbox(id);
+  await vi.waitFor(async () => expect(await queueDepth()).toBe(0), poll);
+  await closeMessaging();
+  await expectConfirmed(id);
+});
+
 test("a rejected payment restores one unit even on redelivery", async () => {
   const inventory = async () =>
     (await pool.query("SELECT available FROM inventory WHERE product_id=2"))

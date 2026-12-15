@@ -4,7 +4,7 @@ import { parse } from "dotenv";
 
 // Inspect staged bytes. Print only paths, never a matching line or secret.
 const git = (...args) =>
-  execFileSync("git", args, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
+  execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 const values = Object.entries(parse(readFileSync(".env")))
   .filter(
     ([name, value]) => /(PASSWORD|SECRET)$/.test(name) && value.length > 0,
